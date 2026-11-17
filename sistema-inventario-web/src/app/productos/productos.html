@@ -56,6 +56,16 @@
       </div>
 
       <div>
+        <label for="idCategoria" class="etiqueta-campo">Categoría</label>
+        <select id="idCategoria" class="campo" formControlName="idCategoria">
+          <option value="">Sin categoría</option>
+          @for (c of categoriasAsignables() ?? []; track c.id) {
+            <option [value]="'' + c.id">{{ c.nombre }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
         <label for="stockMinimo" class="etiqueta-campo">Stock mínimo</label>
         <input
           id="stockMinimo"
@@ -100,6 +110,22 @@
         (input)="busqueda.set(buscador.value)"
       />
     </div>
+    <div class="min-w-40">
+      <label for="filtroCategoria" class="etiqueta-campo">Categoría</label>
+      <select
+        #selectorCategoria
+        id="filtroCategoria"
+        class="campo"
+        [value]="filtroCategoria()"
+        (change)="filtroCategoria.set(selectorCategoria.value)"
+      >
+        <option value="">Todas</option>
+        @for (nombre of categoriasDelListado(); track nombre) {
+          <option [value]="nombre">{{ nombre }}</option>
+        }
+        <option value="sin">Sin categoría</option>
+      </select>
+    </div>
     <label class="flex items-center gap-2 pb-2 text-sm text-slate-700">
       <input
         #inactivos
@@ -121,7 +147,7 @@
       {{
         productos().length === 0
           ? 'Aún no hay productos. Crea el primero con «Nuevo producto».'
-          : 'Ningún producto coincide con la búsqueda.'
+          : 'Ningún producto coincide con la búsqueda o el filtro.'
       }}
     </p>
   } @else {
@@ -131,6 +157,7 @@
           <tr>
             <th scope="col">Código</th>
             <th scope="col">Nombre</th>
+            <th scope="col">Categoría</th>
             <th scope="col" class="numero">Precio</th>
             <th scope="col" class="numero">Stock</th>
             <th scope="col" class="numero">Mínimo</th>
@@ -145,6 +172,7 @@
             <tr [attr.data-producto]="p.codigo">
               <td class="font-mono text-xs">{{ p.codigo }}</td>
               <td>{{ p.nombre }}</td>
+              <td class="text-slate-600">{{ p.categoria ?? '—' }}</td>
               <td class="numero">{{ p.precioFormateado }}</td>
               <td class="numero">
                 {{ p.stock }}

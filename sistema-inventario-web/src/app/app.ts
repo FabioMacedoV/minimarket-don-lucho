@@ -15,6 +15,7 @@ const ENLACES: readonly EnlaceMenu[] = [
   { ruta: '/ventas/nueva', texto: 'Nueva venta', roles: [Rol.VENTAS] },
   { ruta: '/ventas', texto: 'Ventas', roles: [Rol.VENTAS] },
   { ruta: '/productos', texto: 'Productos' },
+  { ruta: '/categorias', texto: 'Categorías', roles: [Rol.INVENTARIO] },
   { ruta: '/inventario', texto: 'Inventario', roles: [Rol.INVENTARIO] },
   { ruta: '/usuarios', texto: 'Usuarios', roles: [Rol.ADMINISTRADOR] },
 ];

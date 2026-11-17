@@ -48,15 +48,18 @@ describe('App', () => {
 
   it('sin sesión muestra solo el nombre del negocio: ni menú ni botón de salir', async () => {
     const { raiz } = await crear();
-    expect(raiz.querySelector('header')?.textContent).toContain('Bodega Don Lucho');
+    expect(raiz.querySelector('header')?.textContent).toContain('Minimarket Don Lucho');
     expect(raiz.querySelector('nav')).toBeNull();
     expect(raiz.querySelector('[data-testid="sesion"]')).toBeNull();
   });
 
   it.each([
     [Rol.VENTAS, ['Inicio', 'Nueva venta', 'Ventas', 'Productos']],
-    [Rol.INVENTARIO, ['Inicio', 'Productos', 'Inventario']],
-    [Rol.ADMINISTRADOR, ['Inicio', 'Nueva venta', 'Ventas', 'Productos', 'Inventario', 'Usuarios']],
+    [Rol.INVENTARIO, ['Inicio', 'Productos', 'Categorías', 'Inventario']],
+    [
+      Rol.ADMINISTRADOR,
+      ['Inicio', 'Nueva venta', 'Ventas', 'Productos', 'Categorías', 'Inventario', 'Usuarios'],
+    ],
   ])('el menú de %s solo muestra sus pantallas', async (rol, esperadas) => {
     abrirSesionComo(rol);
     const { fixture, raiz } = await crear();
@@ -73,6 +76,7 @@ describe('App', () => {
       ['Nueva venta', '/ventas/nueva'],
       ['Ventas', '/ventas'],
       ['Productos', '/productos'],
+      ['Categorías', '/categorias'],
       ['Inventario', '/inventario'],
       ['Usuarios', '/usuarios'],
     ]);
@@ -125,6 +129,7 @@ describe('App', () => {
       ['productos', 0], // el catálogo lo ve cualquier rol; solo la edición se restringe
       ['ventas/nueva', 1],
       ['ventas', 1],
+      ['categorias', 1],
       ['inventario', 1],
       ['usuarios', 1],
     ])('la ruta %s tiene %i guarda(s) de rol', (ruta, cantidad) => {
@@ -136,6 +141,7 @@ describe('App', () => {
       ['ventas/nueva', 'NuevaVentaPagina'],
       ['ventas', 'VentasPagina'],
       ['productos', 'ProductosPagina'],
+      ['categorias', 'CategoriasPagina'],
       ['inventario', 'InventarioPagina'],
       ['usuarios', 'UsuariosPagina'],
       ['login', 'LoginPagina'],

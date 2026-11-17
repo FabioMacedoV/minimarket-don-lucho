@@ -36,7 +36,7 @@ describe('Autenticación y permisos (e2e)', () => {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE movimientos_inventario, detalles_ventas, ventas, productos RESTART IDENTITY CASCADE',
+      'TRUNCATE movimientos_inventario, detalles_ventas, ventas, productos, categorias RESTART IDENTITY CASCADE',
     );
   });
 

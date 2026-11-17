@@ -1,4 +1,6 @@
 import { NotFoundException } from '@nestjs/common';
+import { Categoria } from '../categorias/categoria.js';
+import type { CategoriasService } from '../categorias/categorias.service.js';
 import { ReglaNegocioError } from '../common/regla-negocio.error.js';
 import { Producto } from './producto.js';
 import {
@@ -45,6 +47,7 @@ class RepositorioEnMemoria {
 
 describe('ProductosService', () => {
   let repositorio: RepositorioEnMemoria;
+  let categorias: Map<number, Categoria>;
   let servicio: ProductosService;
   // Toda operación queda auditada con el usuario que la registra (id_usuario).
   const ID_OPERADOR = 1;
@@ -53,8 +56,21 @@ describe('ProductosService', () => {
 
   beforeEach(() => {
     repositorio = new RepositorioEnMemoria();
+    categorias = new Map([
+      [1, new Categoria({ id: 1, nombre: 'Bebidas' })],
+      [2, new Categoria({ id: 2, nombre: 'Antigua', activo: false })],
+    ]);
+    const servicioCategorias = {
+      obtenerAsignable: async (id: number) => {
+        const categoria = categorias.get(id);
+        if (!categoria) throw new ReglaNegocioError(`No existe la categoría con id ${id}`);
+        if (!categoria.activo) throw new ReglaNegocioError(`La categoría "${categoria.nombre}" está desactivada`);
+        return categoria;
+      },
+    } as unknown as CategoriasService;
     servicio = new ProductosService(
       repositorio as unknown as ProductosRepository,
+      servicioCategorias,
     );
   });
 
@@ -142,5 +158,33 @@ describe('ProductosService', () => {
     await servicio.desactivar(3);
     const bajos = await servicio.listarStockBajo();
     expect(bajos.map((p) => p.codigo)).toEqual(['A']);
+  });
+
+  describe('categoría', () => {
+    it('crea un producto clasificado en una categoría activa', async () => {
+      const p = await crearComo({ codigo: 'COLA', nombre: 'Gaseosa', precio: 3, idCategoria: 1 });
+      expect(p.idCategoria).toBe(1);
+      expect(p.toJSON()).toMatchObject({ idCategoria: 1, categoria: 'Bebidas' });
+    });
+
+    it('rechaza una categoría inexistente o desactivada sin guardar nada', async () => {
+      await expect(
+        crearComo({ codigo: 'X', nombre: 'X', precio: 1, idCategoria: 99 }),
+      ).rejects.toThrow(/No existe la categoría/);
+      await expect(
+        crearComo({ codigo: 'Y', nombre: 'Y', precio: 1, idCategoria: 2 }),
+      ).rejects.toThrow(/desactivada/);
+      expect(repositorio.productos.size).toBe(0);
+    });
+
+    it('al editar puede cambiar la categoría o quitarla con null', async () => {
+      const p = await crearComo({ codigo: 'COLA', nombre: 'Gaseosa', precio: 3 });
+      expect(p.idCategoria).toBeNull();
+      await servicio.actualizar(p.id!, { idCategoria: 1 });
+      expect(p.categoriaNombre).toBe('Bebidas');
+      await servicio.actualizar(p.id!, { idCategoria: null });
+      expect(p.idCategoria).toBeNull();
+      expect(p.categoriaNombre).toBeNull();
+    });
   });
 });

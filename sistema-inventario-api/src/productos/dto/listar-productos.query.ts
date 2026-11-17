@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsBoolean, IsOptional, IsString } from 'class-validator';
+import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
 export class ListarProductosQuery {
   @IsOptional()
@@ -10,4 +10,10 @@ export class ListarProductosQuery {
   @Transform(({ value }) => value === 'true' || value === true)
   @IsBoolean()
   incluirInactivos?: boolean;
+
+  @IsOptional()
+  @Transform(({ value }) => Number(value))
+  @IsInt({ message: 'La categoría debe ser un id numérico' })
+  @Min(1, { message: 'La categoría indicada no es válida' })
+  idCategoria?: number;
 }

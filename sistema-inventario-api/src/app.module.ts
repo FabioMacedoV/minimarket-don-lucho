@@ -3,6 +3,7 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ReglaNegocioFilter } from './common/regla-negocio.filter.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CategoriasModule } from './categorias/categorias.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ProductosModule } from './productos/productos.module.js';
 import { InventarioModule } from './inventario/inventario.module.js';
@@ -18,6 +19,7 @@ import { VentasModule } from './ventas/ventas.module.js';
     DatabaseModule,
     UsuariosModule,
     AuthModule,
+    CategoriasModule,
     ProductosModule,
     InventarioModule,
     VentasModule,

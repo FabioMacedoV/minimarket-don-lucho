@@ -9,6 +9,9 @@ export interface DatosProducto {
   stock?: number;
   stockMinimo?: number;
   activo?: boolean;
+  idCategoria?: number | null;
+  /** Nombre de la categoría, presente cuando se lee con un JOIN. */
+  categoriaNombre?: string | null;
 }
 
 /** Fila tal como la devuelve `pg` (numeric llega como string). */
@@ -20,6 +23,8 @@ export interface FilaProducto {
   stock: number;
   stock_minimo: number;
   estado: boolean;
+  id_categoria?: number | null;
+  categoria_nombre?: string | null;
 }
 
 export class Producto {
@@ -31,6 +36,8 @@ export class Producto {
   private _stock: number;
   private _stockMinimo: number;
   private _activo: boolean;
+  private _idCategoria: number | null;
+  private _categoriaNombre: string | null;
 
   constructor(datos: DatosProducto) {
     this._id = datos.id;
@@ -46,6 +53,8 @@ export class Producto {
       'El stock mínimo',
     );
     this._activo = datos.activo ?? true;
+    this._idCategoria = Producto.validarIdCategoria(datos.idCategoria ?? null);
+    this._categoriaNombre = datos.categoriaNombre ?? null;
   }
 
   static desdeFila(fila: FilaProducto): Producto {
@@ -57,6 +66,8 @@ export class Producto {
       stock: fila.stock,
       stockMinimo: fila.stock_minimo,
       activo: fila.estado,
+      idCategoria: fila.id_categoria ?? null,
+      categoriaNombre: fila.categoria_nombre ?? null,
     });
   }
 
@@ -91,6 +102,14 @@ export class Producto {
 
   get activo(): boolean {
     return this._activo;
+  }
+
+  get idCategoria(): number | null {
+    return this._idCategoria;
+  }
+
+  get categoriaNombre(): string | null {
+    return this._categoriaNombre;
   }
 
   /** Asigna el id generado por la base de datos; solo se permite una vez. */
@@ -141,6 +160,17 @@ export class Producto {
     );
   }
 
+  /**
+   * Clasifica el producto en una categoría, o lo deja sin categoría con `null`.
+   * El servicio comprueba antes que la categoría exista y esté activa.
+   * @param idCategoria Id de la categoría o `null`.
+   * @param nombre Nombre de la categoría, para la respuesta de la API.
+   */
+  cambiarCategoria(idCategoria: number | null, nombre: string | null = null): void {
+    this._idCategoria = Producto.validarIdCategoria(idCategoria);
+    this._categoriaNombre = idCategoria === null ? null : nombre;
+  }
+
   desactivar(): void {
     this._activo = false;
   }
@@ -159,7 +189,16 @@ export class Producto {
       stockMinimo: this._stockMinimo,
       activo: this._activo,
       stockBajo: this.tieneStockBajo(),
+      idCategoria: this._idCategoria,
+      categoria: this._categoriaNombre,
     };
+  }
+
+  private static validarIdCategoria(id: number | null): number | null {
+    if (id !== null && (!Number.isInteger(id) || id <= 0)) {
+      throw new ReglaNegocioError('La categoría indicada no es válida');
+    }
+    return id;
   }
 
   private static validarCantidad(cantidad: number): number {

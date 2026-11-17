@@ -13,7 +13,7 @@
 --  pruebas, nunca sobre una base con datos reales.
 -- =============================================================================
 
-DROP TABLE IF EXISTS movimientos_inventario, detalles_ventas, ventas, productos, usuarios CASCADE;
+DROP TABLE IF EXISTS movimientos_inventario, detalles_ventas, ventas, productos, categorias, usuarios CASCADE;
 DROP FUNCTION IF EXISTS fn_actualizar_fecha() CASCADE;
 
 -- Mantiene actualizado_el al día en cada UPDATE, sin depender del código.
@@ -45,6 +45,23 @@ CREATE TABLE usuarios (
 );
 
 -- -----------------------------------------------------------------------------
+-- categorias: agrupación comercial de los productos (Bebidas, Abarrotes, ...).
+-- -----------------------------------------------------------------------------
+CREATE TABLE categorias (
+  id             integer GENERATED ALWAYS AS IDENTITY,
+  nombre         varchar(60)  NOT NULL,
+  descripcion    varchar(200),
+  estado         boolean      NOT NULL DEFAULT true,
+  creado_el      timestamptz  NOT NULL DEFAULT now(),
+  actualizado_el timestamptz  NOT NULL DEFAULT now(),
+  id_usuario     integer      NOT NULL,
+  CONSTRAINT pk_categorias PRIMARY KEY (id),
+  CONSTRAINT fk_categorias_usuarios FOREIGN KEY (id_usuario) REFERENCES usuarios (id)
+);
+-- El nombre es único sin distinguir mayúsculas ("Bebidas" = "bebidas").
+CREATE UNIQUE INDEX uq_categorias_nombre ON categorias (lower(nombre));
+
+-- -----------------------------------------------------------------------------
 -- productos: catálogo con su stock actual. El stock solo cambia mediante
 -- movimientos de inventario.
 -- -----------------------------------------------------------------------------
@@ -56,6 +73,7 @@ CREATE TABLE productos (
   stock          integer       NOT NULL DEFAULT 0,
   stock_minimo   integer       NOT NULL DEFAULT 0,
   estado         boolean       NOT NULL DEFAULT true,
+  id_categoria   integer,
   creado_el      timestamptz   NOT NULL DEFAULT now(),
   actualizado_el timestamptz   NOT NULL DEFAULT now(),
   id_usuario     integer       NOT NULL,
@@ -64,6 +82,7 @@ CREATE TABLE productos (
   CONSTRAINT ck_productos_precio CHECK (precio >= 0),
   CONSTRAINT ck_productos_stock CHECK (stock >= 0),
   CONSTRAINT ck_productos_stock_minimo CHECK (stock_minimo >= 0),
+  CONSTRAINT fk_productos_categorias FOREIGN KEY (id_categoria) REFERENCES categorias (id),
   CONSTRAINT fk_productos_usuarios FOREIGN KEY (id_usuario) REFERENCES usuarios (id)
 );
 
@@ -128,6 +147,7 @@ CREATE TABLE movimientos_inventario (
 );
 
 -- Índices para las claves foráneas y los filtros por fecha más usados.
+CREATE INDEX ix_productos_id_categoria ON productos (id_categoria);
 CREATE INDEX ix_ventas_fecha ON ventas (fecha);
 CREATE INDEX ix_detalles_ventas_id_producto ON detalles_ventas (id_producto);
 CREATE INDEX ix_movimientos_inventario_id_producto ON movimientos_inventario (id_producto);
@@ -135,6 +155,8 @@ CREATE INDEX ix_movimientos_inventario_fecha ON movimientos_inventario (fecha);
 
 -- actualizado_el automático en todas las tablas.
 CREATE TRIGGER trg_usuarios_actualizado_el BEFORE UPDATE ON usuarios
+  FOR EACH ROW EXECUTE FUNCTION fn_actualizar_fecha();
+CREATE TRIGGER trg_categorias_actualizado_el BEFORE UPDATE ON categorias
   FOR EACH ROW EXECUTE FUNCTION fn_actualizar_fecha();
 CREATE TRIGGER trg_productos_actualizado_el BEFORE UPDATE ON productos
   FOR EACH ROW EXECUTE FUNCTION fn_actualizar_fecha();

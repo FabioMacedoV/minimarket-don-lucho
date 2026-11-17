@@ -1,0 +1,120 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="titulo-pagina">Categorías</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Agrupan los productos del minimarket. No se borran: se desactivan.
+    </p>
+  </div>
+  <button type="button" class="btn-primario" (click)="nueva()">Nueva categoría</button>
+</div>
+
+@if (mensaje(); as texto) {
+  <p class="aviso-exito mt-4" role="status" data-testid="mensaje">{{ texto }}</p>
+}
+@if (errorAccion(); as error) {
+  <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+}
+
+@if (formularioAbierto()) {
+  <section class="tarjeta mt-4" aria-labelledby="titulo-formulario">
+    <h2 id="titulo-formulario" class="titulo-seccion">
+      {{ editando() ? 'Editar categoría' : 'Nueva categoría' }}
+    </h2>
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="nombre" class="etiqueta-campo">Nombre</label>
+        <input id="nombre" type="text" class="campo" formControlName="nombre" maxlength="60" />
+        @if (invalidoYTocado('nombre')) {
+          <p class="error-campo">El nombre es obligatorio (máximo 60 caracteres).</p>
+        }
+      </div>
+      <div>
+        <label for="descripcion" class="etiqueta-campo">Descripción (opcional)</label>
+        <input
+          id="descripcion"
+          type="text"
+          class="campo"
+          formControlName="descripcion"
+          maxlength="200"
+        />
+        @if (invalidoYTocado('descripcion')) {
+          <p class="error-campo">Máximo 200 caracteres.</p>
+        }
+      </div>
+      @if (errorFormulario(); as error) {
+        <p class="aviso-error sm:col-span-2" role="alert" data-testid="error-formulario">
+          {{ error }}
+        </p>
+      }
+      <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <button type="submit" class="btn-primario" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button type="button" class="btn-secundario" (click)="cancelar()">Cancelar</button>
+      </div>
+    </form>
+  </section>
+}
+
+<section class="tarjeta mt-4" aria-label="Listado de categorías">
+  <label class="flex items-center gap-2 text-sm text-slate-700">
+    <input
+      #inactivas
+      type="checkbox"
+      class="size-4 rounded border-slate-300"
+      [checked]="incluirInactivas()"
+      (change)="alternarInactivas(inactivas.checked)"
+    />
+    Mostrar desactivadas
+  </label>
+
+  @if (errorCarga(); as error) {
+    <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+  } @else if (cargando() && categorias().length === 0) {
+    <p class="mt-4 text-sm text-slate-500">Cargando categorías…</p>
+  } @else if (categorias().length === 0) {
+    <p class="aviso-info mt-4" data-testid="sin-categorias">
+      Aún no hay categorías. Crea la primera con «Nueva categoría».
+    </p>
+  } @else {
+    <div class="mt-4 overflow-x-auto">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Nombre</th>
+            <th scope="col">Descripción</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of categorias(); track c.id) {
+            <tr [attr.data-categoria]="c.nombre">
+              <td class="font-medium">{{ c.nombre }}</td>
+              <td class="text-slate-600">{{ c.descripcion ?? '—' }}</td>
+              <td>
+                <span class="insignia" [class.insignia-ok]="c.activo" [class.insignia-gris]="!c.activo">
+                  {{ c.activo ? 'Activa' : 'Desactivada' }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap text-right">
+                <button type="button" class="btn-secundario btn-chico" (click)="editar(c)">
+                  Editar
+                </button>
+                <button
+                  type="button"
+                  class="ml-1 btn-chico"
+                  [class.btn-peligro]="c.activo"
+                  [class.btn-secundario]="!c.activo"
+                  (click)="cambiarEstado(c)"
+                >
+                  {{ c.activo ? 'Desactivar' : 'Activar' }}
+                </button>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
