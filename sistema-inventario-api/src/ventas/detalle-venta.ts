@@ -15,8 +15,8 @@ export interface DatosDetalleVenta {
 /** Fila tal como la devuelve `pg` (numeric llega como string). */
 export interface FilaDetalleVenta {
   id: number;
-  venta_id: number;
-  producto_id: number;
+  id_venta: number;
+  id_producto: number;
   cantidad: number;
   precio_vendido: string;
   producto_codigo?: string;
@@ -55,7 +55,7 @@ export class DetalleVenta {
   static desdeFila(fila: FilaDetalleVenta): DetalleVenta {
     return new DetalleVenta({
       id: fila.id,
-      productoId: fila.producto_id,
+      productoId: fila.id_producto,
       cantidad: fila.cantidad,
       precioVendido: fila.precio_vendido,
       productoCodigo: fila.producto_codigo,

@@ -33,7 +33,7 @@ describe('Productos (e2e)', () => {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE movimiento_inventario, detalle_venta, venta, producto RESTART IDENTITY CASCADE',
+      'TRUNCATE movimientos_inventario, detalles_ventas, ventas, productos RESTART IDENTITY CASCADE',
     );
   });
 
@@ -68,7 +68,7 @@ describe('Productos (e2e)', () => {
     const res = await crear({ ...agua, nombre: 'Otra agua' }).expect(422);
     expect(res.body.message).toMatch(/Ya existe un producto con el código/);
     const { rows } = await pool.query(
-      'SELECT count(*)::int AS n FROM producto',
+      'SELECT count(*)::int AS n FROM productos',
     );
     expect(rows[0].n).toBe(1);
   });
@@ -116,7 +116,7 @@ describe('Productos (e2e)', () => {
       stock: 0,
     });
     const { rows } = await pool.query(
-      'SELECT stock, precio FROM producto WHERE id = 1',
+      'SELECT stock, precio FROM productos WHERE id = 1',
     );
     expect(rows[0]).toEqual({ stock: 0, precio: '2.50' });
   });
@@ -125,7 +125,7 @@ describe('Productos (e2e)', () => {
     await crear(agua);
     await http().patch('/api/productos/1').send({ precio: -5 }).expect(400);
     const { rows } = await pool.query(
-      'SELECT precio FROM producto WHERE id = 1',
+      'SELECT precio FROM productos WHERE id = 1',
     );
     expect(rows[0].precio).toBe('2.00');
   });
@@ -179,8 +179,8 @@ describe('Productos (e2e)', () => {
       precio: 1,
       stockMinimo: 5,
     });
-    await pool.query("UPDATE producto SET stock = 5 WHERE codigo = 'IGUAL'");
-    await pool.query("UPDATE producto SET stock = 6 WHERE codigo = 'SOBRA'");
+    await pool.query("UPDATE productos SET stock = 5 WHERE codigo = 'IGUAL'");
+    await pool.query("UPDATE productos SET stock = 6 WHERE codigo = 'SOBRA'");
     await http().patch('/api/productos/3/desactivar').expect(200);
 
     const res = await http().get('/api/productos/stock-bajo').expect(200);

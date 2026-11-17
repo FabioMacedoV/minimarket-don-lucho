@@ -12,7 +12,7 @@ import {
 export class ProductosService {
   constructor(private readonly repositorio: ProductosRepository) {}
 
-  async crear(dto: CrearProductoDto): Promise<Producto> {
+  async crear(dto: CrearProductoDto, idUsuario: number): Promise<Producto> {
     const producto = new Producto({
       codigo: dto.codigo,
       nombre: dto.nombre,
@@ -24,7 +24,7 @@ export class ProductosService {
         `Ya existe un producto con el código "${producto.codigo}"`,
       );
     }
-    return this.repositorio.crear(producto);
+    return this.repositorio.crear(producto, idUsuario);
   }
 
   listar(filtro: FiltroProductos = {}): Promise<Producto[]> {

@@ -84,11 +84,11 @@ describe('MovimientoInventario', () => {
       const fecha = new Date('2026-10-28T12:00:00Z');
       const m = MovimientoInventario.desdeFila({
         id: 4,
-        producto_id: 2,
+        id_producto: 2,
         tipo: 'SALIDA',
         cantidad: 3,
         fecha,
-        venta_id: 7,
+        id_venta: 7,
         producto_codigo: 'AGUA',
         producto_nombre: 'Agua',
       });

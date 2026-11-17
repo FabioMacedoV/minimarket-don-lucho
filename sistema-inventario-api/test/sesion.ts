@@ -1,27 +1,33 @@
 import type { INestApplication } from '@nestjs/common';
-import type { Pool } from 'pg';
 import request from 'supertest';
-import { PG_POOL } from '../src/database/database.module.js';
 import { Rol } from '../src/usuarios/rol.js';
 import { UsuariosService } from '../src/usuarios/usuarios.service.js';
 
 export const CLAVE_E2E = 'clave-e2e-segura';
 
-/** Crea (o recrea) un usuario de prueba con ese rol e inicia sesión; devuelve su token. */
+/**
+ * Asegura un usuario de prueba activo con ese rol y la clave conocida, inicia sesión y
+ * devuelve su token. Si ya existe se reutiliza: los usuarios no se borran porque las
+ * ventas y movimientos guardan quién los registró (id_usuario).
+ */
 export async function tokenDe(
   app: INestApplication,
   rol: Rol,
   nombreUsuario = `${rol.toLowerCase()}-e2e`,
 ): Promise<string> {
-  await app
-    .get<Pool>(PG_POOL)
-    .query('DELETE FROM usuario WHERE nombre_usuario = $1', [nombreUsuario]);
-  await app.get(UsuariosService).crear({
-    nombreUsuario,
-    nombreCompleto: `Prueba ${rol}`,
-    rol,
-    clave: CLAVE_E2E,
-  });
+  const usuarios = app.get(UsuariosService);
+  const existente = await usuarios.buscarPorNombreUsuario(nombreUsuario);
+  if (existente) {
+    await usuarios.activar(existente.id!);
+    await usuarios.restablecerClave(existente.id!, CLAVE_E2E);
+  } else {
+    await usuarios.crear({
+      nombreUsuario,
+      nombreCompleto: `Prueba ${rol}`,
+      rol,
+      clave: CLAVE_E2E,
+    });
+  }
   const res = await request(app.getHttpServer())
     .post('/api/auth/login')
     .send({ usuario: nombreUsuario, clave: CLAVE_E2E })

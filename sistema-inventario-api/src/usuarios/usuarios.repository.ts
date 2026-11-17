@@ -5,24 +5,28 @@ import { PG_POOL } from '../database/database.module.js';
 import { Usuario, type FilaUsuario } from './usuario.js';
 
 const COLUMNAS =
-  'id, nombre_usuario, nombre_completo, rol, clave_hash, activo, creado_en';
+  'id, nombre_usuario, nombre_completo, rol, clave_hash, estado, creado_el';
 const CODIGO_VIOLACION_UNICA = '23505';
 
 @Injectable()
 export class UsuariosRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
-  async crear(usuario: Usuario): Promise<Usuario> {
+  async crear(
+    usuario: Usuario,
+    idUsuarioCreador: number | null = null,
+  ): Promise<Usuario> {
     try {
       const { rows } = await this.pool.query<{ id: number }>(
-        `INSERT INTO usuario (nombre_usuario, nombre_completo, rol, clave_hash, activo)
-         VALUES ($1, $2, $3, $4, $5) RETURNING id`,
+        `INSERT INTO usuarios (nombre_usuario, nombre_completo, rol, clave_hash, estado, id_usuario)
+         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
         [
           usuario.nombreUsuario,
           usuario.nombreCompleto,
           usuario.rol,
           usuario.claveHash,
           usuario.activo,
+          idUsuarioCreador,
         ],
       );
       usuario.asignarId(rows[0].id);
@@ -39,7 +43,7 @@ export class UsuariosRepository {
 
   async buscarPorId(id: number): Promise<Usuario | null> {
     const { rows } = await this.pool.query<FilaUsuario>(
-      `SELECT ${COLUMNAS} FROM usuario WHERE id = $1`,
+      `SELECT ${COLUMNAS} FROM usuarios WHERE id = $1`,
       [id],
     );
     return rows[0] ? Usuario.desdeFila(rows[0]) : null;
@@ -47,7 +51,7 @@ export class UsuariosRepository {
 
   async buscarPorNombreUsuario(nombreUsuario: string): Promise<Usuario | null> {
     const { rows } = await this.pool.query<FilaUsuario>(
-      `SELECT ${COLUMNAS} FROM usuario WHERE nombre_usuario = $1`,
+      `SELECT ${COLUMNAS} FROM usuarios WHERE nombre_usuario = $1`,
       [nombreUsuario],
     );
     return rows[0] ? Usuario.desdeFila(rows[0]) : null;
@@ -55,7 +59,7 @@ export class UsuariosRepository {
 
   async listar(): Promise<Usuario[]> {
     const { rows } = await this.pool.query<FilaUsuario>(
-      `SELECT ${COLUMNAS} FROM usuario ORDER BY nombre_usuario`,
+      `SELECT ${COLUMNAS} FROM usuarios ORDER BY nombre_usuario`,
     );
     return rows.map((fila) => Usuario.desdeFila(fila));
   }
@@ -63,7 +67,7 @@ export class UsuariosRepository {
   /** Solo cambia lo que una cuenta puede modificar: estado y contraseña. */
   async actualizar(usuario: Usuario): Promise<void> {
     await this.pool.query(
-      'UPDATE usuario SET activo = $2, clave_hash = $3 WHERE id = $1',
+      'UPDATE usuarios SET estado = $2, clave_hash = $3 WHERE id = $1',
       [usuario.id, usuario.activo, usuario.claveHash],
     );
   }

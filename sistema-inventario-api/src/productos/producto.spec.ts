@@ -162,7 +162,7 @@ describe('Producto', () => {
         precio: '4.50',
         stock: 1,
         stock_minimo: 2,
-        activo: true,
+        estado: true,
       });
       expect(JSON.parse(JSON.stringify(p))).toEqual({
         id: 1,

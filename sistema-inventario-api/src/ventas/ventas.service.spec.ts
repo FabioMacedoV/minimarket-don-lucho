@@ -18,6 +18,10 @@ describe('VentasService', () => {
   let ventasGuardadas: Venta[];
   let fallarAlRegistrarMovimiento: boolean;
   let servicio: VentasService;
+  // Toda operación queda auditada con el usuario que la registra (id_usuario).
+  const ID_OPERADOR = 1;
+  const registrarComo = (dto: Parameters<VentasService['registrar']>[0]) =>
+    servicio.registrar(dto, ID_OPERADOR);
 
   beforeEach(() => {
     sentencias = [];
@@ -123,7 +127,7 @@ describe('VentasService', () => {
 
   describe('venta válida', () => {
     it('ejemplo del documento: 3 botellas a S/ 2.00 dan total S/ 6.00 y stock 7', async () => {
-      const venta = await servicio.registrar({
+      const venta = await registrarComo({
         items: [{ productoId: 1, cantidad: 3 }],
       });
 
@@ -141,7 +145,7 @@ describe('VentasService', () => {
     });
 
     it('varios productos: total, un movimiento SALIDA por producto y stock de cada uno', async () => {
-      const venta = await servicio.registrar({
+      const venta = await registrarComo({
         items: [
           { productoId: 1, cantidad: 3 },
           { productoId: 2, cantidad: 2 },
@@ -158,17 +162,17 @@ describe('VentasService', () => {
 
     it('usa el precio del catálogo, no uno enviado por el cliente', async () => {
       const dto = { items: [{ productoId: 1, cantidad: 1, precio: 0.01 }] };
-      const venta = await servicio.registrar(dto as never);
+      const venta = await registrarComo(dto as never);
       expect(venta.detalles[0].precioVendido).toBe('2.00');
     });
 
     it('permite vender exactamente todo el stock', async () => {
-      await servicio.registrar({ items: [{ productoId: 3, cantidad: 1 }] });
+      await registrarComo({ items: [{ productoId: 3, cantidad: 1 }] });
       expect(stockGuardado.get(3)).toBe(0);
     });
 
     it('suma las cantidades si el mismo producto se repite en el pedido', async () => {
-      const venta = await servicio.registrar({
+      const venta = await registrarComo({
         items: [
           { productoId: 1, cantidad: 2 },
           { productoId: 1, cantidad: 3 },
@@ -181,7 +185,7 @@ describe('VentasService', () => {
     });
 
     it('bloquea los productos en orden de id pero conserva el orden del pedido', async () => {
-      const venta = await servicio.registrar({
+      const venta = await registrarComo({
         items: [
           { productoId: 3, cantidad: 1 },
           { productoId: 1, cantidad: 1 },
@@ -196,7 +200,7 @@ describe('VentasService', () => {
   describe('pedido que supera el stock', () => {
     it('lo rechaza con ReglaNegocioError, hace ROLLBACK y no guarda nada', async () => {
       await expect(
-        servicio.registrar({ items: [{ productoId: 1, cantidad: 11 }] }),
+        registrarComo({ items: [{ productoId: 1, cantidad: 11 }] }),
       ).rejects.toThrow(/Stock insuficiente/);
       expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
       nadaGuardado();
@@ -204,7 +208,7 @@ describe('VentasService', () => {
 
     it('si el segundo producto no alcanza, tampoco se guarda el primero', async () => {
       await expect(
-        servicio.registrar({
+        registrarComo({
           items: [
             { productoId: 1, cantidad: 2 },
             { productoId: 3, cantidad: 2 },
@@ -221,7 +225,7 @@ describe('VentasService', () => {
       'rechaza la cantidad %s sin guardar nada',
       async (cantidad) => {
         await expect(
-          servicio.registrar({ items: [{ productoId: 1, cantidad }] }),
+          registrarComo({ items: [{ productoId: 1, cantidad }] }),
         ).rejects.toBeInstanceOf(ReglaNegocioError);
         expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
         nadaGuardado();
@@ -233,7 +237,7 @@ describe('VentasService', () => {
     it('hace ROLLBACK y no confirma si falla el registro del movimiento', async () => {
       fallarAlRegistrarMovimiento = true;
       await expect(
-        servicio.registrar({ items: [{ productoId: 1, cantidad: 3 }] }),
+        registrarComo({ items: [{ productoId: 1, cantidad: 3 }] }),
       ).rejects.toThrow('fallo de base de datos');
       expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
       expect(sentencias).not.toContain('COMMIT');
@@ -243,7 +247,7 @@ describe('VentasService', () => {
   describe('otras reglas', () => {
     it('lanza NotFound si un producto no existe', async () => {
       await expect(
-        servicio.registrar({ items: [{ productoId: 99, cantidad: 1 }] }),
+        registrarComo({ items: [{ productoId: 99, cantidad: 1 }] }),
       ).rejects.toBeInstanceOf(NotFoundException);
       expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
       nadaGuardado();
@@ -251,13 +255,13 @@ describe('VentasService', () => {
 
     it('rechaza productos desactivados', async () => {
       await expect(
-        servicio.registrar({ items: [{ productoId: 4, cantidad: 1 }] }),
+        registrarComo({ items: [{ productoId: 4, cantidad: 1 }] }),
       ).rejects.toThrow(/desactivado/);
       nadaGuardado();
     });
 
     it('rechaza una venta sin productos', async () => {
-      await expect(servicio.registrar({ items: [] })).rejects.toThrow(
+      await expect(registrarComo({ items: [] })).rejects.toThrow(
         /al menos un producto/,
       );
       nadaGuardado();

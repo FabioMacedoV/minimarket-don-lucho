@@ -19,7 +19,7 @@ export interface FilaProducto {
   precio: string;
   stock: number;
   stock_minimo: number;
-  activo: boolean;
+  estado: boolean;
 }
 
 export class Producto {
@@ -56,7 +56,7 @@ export class Producto {
       precio: fila.precio,
       stock: fila.stock,
       stockMinimo: fila.stock_minimo,
-      activo: fila.activo,
+      activo: fila.estado,
     });
   }
 

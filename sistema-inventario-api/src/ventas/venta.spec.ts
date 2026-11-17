@@ -188,8 +188,8 @@ describe('Venta', () => {
       const venta = Venta.desdeFilas({ id: 3, fecha, total: '6.00' }, [
         {
           id: 1,
-          venta_id: 3,
-          producto_id: 1,
+          id_venta: 3,
+          id_producto: 1,
           cantidad: 3,
           precio_vendido: '2.00',
           producto_codigo: 'AGUA',

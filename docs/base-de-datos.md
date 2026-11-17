@@ -1,67 +1,168 @@
-# Base de datos — Bodega Don Lucho
+# Base de datos — Minimarket Don Lucho
 
-PostgreSQL 16. Script: `sistema-inventario-api/db/schema.sql`.
+Motor: **PostgreSQL 16** (relacional, transaccional — equivalente a InnoDB en MySQL).
+Nube: **Neon** (PostgreSQL serverless, plan gratuito). Script: `sistema-inventario-api/db/schema.sql`.
 
-## Diagrama entidad-relación (UML)
+## Tabla de nomenclatura
+
+| Elemento | Convención | Ejemplo |
+|---|---|---|
+| Tablas | Plural, minúsculas, snake_case | `productos`, `detalles_ventas` |
+| Clave primaria | Nombre fijo `id`, `integer GENERATED ALWAYS AS IDENTITY` | `id` |
+| Clave foránea | `id_` + tabla padre en singular | `id_producto`, `id_venta`, `id_usuario` |
+| Columnas | Minúsculas, snake_case, sustantivo descriptivo | `stock_minimo`, `precio_vendido` |
+| Estado lógico | `estado boolean` (true = activo, false = inactivo); no se borra | `estado` |
+| Fechas de negocio | Sustantivo del evento, `timestamptz` | `fecha` |
+| Auditoría | `creado_el`, `actualizado_el` (`timestamptz`), `id_usuario` (quién registró) | `creado_el` |
+| Dinero | `numeric(p,2)`, nunca float | `precio numeric(10,2)` |
+| Restricción PK | `pk_<tabla>` | `pk_productos` |
+| Restricción FK | `fk_<tabla>_<tabla_padre>` | `fk_ventas_usuarios` |
+| Restricción UNIQUE | `uq_<tabla>_<columna>` | `uq_productos_codigo` |
+| Restricción CHECK | `ck_<tabla>_<columna>` | `ck_productos_stock` |
+| Índice | `ix_<tabla>_<columna>` | `ix_ventas_fecha` |
+| Trigger / función | `trg_<tabla>_<acción>` / `fn_<acción>` | `trg_ventas_actualizado_el` |
+
+## Diagrama entidad-relación
 
 ```mermaid
 erDiagram
-    PRODUCTO ||--o{ DETALLE_VENTA : "se vende en"
-    PRODUCTO ||--o{ MOVIMIENTO_INVENTARIO : "tiene"
-    VENTA ||--|{ DETALLE_VENTA : "contiene"
-    VENTA |o--o{ MOVIMIENTO_INVENTARIO : "genera SALIDA"
+    USUARIOS ||--o{ USUARIOS : "crea"
+    USUARIOS ||--o{ PRODUCTOS : "registra"
+    USUARIOS ||--o{ VENTAS : "vende"
+    USUARIOS ||--o{ MOVIMIENTOS_INVENTARIO : "registra"
+    PRODUCTOS ||--o{ DETALLES_VENTAS : "se vende en"
+    PRODUCTOS ||--o{ MOVIMIENTOS_INVENTARIO : "tiene"
+    VENTAS ||--|{ DETALLES_VENTAS : "contiene"
+    VENTAS |o--o{ MOVIMIENTOS_INVENTARIO : "genera SALIDA"
 
-    PRODUCTO {
-        int id PK "identity"
-        varchar30 codigo UK "NOT NULL"
-        varchar120 nombre "NOT NULL"
-        numeric10_2 precio "CHECK >= 0"
-        int stock "CHECK >= 0, def 0"
-        int stock_minimo "CHECK >= 0, def 0"
-        boolean activo "def true"
+    USUARIOS {
+        integer id PK
+        varchar nombre_usuario UK
+        varchar nombre_completo
+        varchar rol "ADMINISTRADOR | VENTAS | INVENTARIO"
+        varchar clave_hash
+        boolean estado
+        timestamptz creado_el
+        timestamptz actualizado_el
+        integer id_usuario FK "NULL = primer admin"
     }
-    VENTA {
-        int id PK "identity"
-        timestamptz fecha "def now()"
-        numeric12_2 total "CHECK >= 0"
+    PRODUCTOS {
+        integer id PK
+        varchar codigo UK
+        varchar nombre
+        numeric precio
+        integer stock
+        integer stock_minimo
+        boolean estado
+        timestamptz creado_el
+        timestamptz actualizado_el
+        integer id_usuario FK
     }
-    DETALLE_VENTA {
-        int id PK "identity"
-        int venta_id FK "NOT NULL"
-        int producto_id FK "NOT NULL"
-        int cantidad "CHECK > 0"
-        numeric10_2 precio_vendido "precio congelado, CHECK >= 0"
+    VENTAS {
+        integer id PK
+        timestamptz fecha
+        numeric total
+        timestamptz creado_el
+        timestamptz actualizado_el
+        integer id_usuario FK "vendedor"
     }
-    MOVIMIENTO_INVENTARIO {
-        int id PK "identity"
-        int producto_id FK "NOT NULL"
-        varchar10 tipo "ENTRADA | SALIDA"
-        int cantidad "CHECK > 0"
-        timestamptz fecha "def now()"
-        int venta_id FK "NULL en ENTRADA"
+    DETALLES_VENTAS {
+        integer id PK
+        integer id_venta FK
+        integer id_producto FK
+        integer cantidad
+        numeric precio_vendido "precio congelado"
+        timestamptz creado_el
+        timestamptz actualizado_el
+    }
+    MOVIMIENTOS_INVENTARIO {
+        integer id PK
+        integer id_producto FK
+        varchar tipo "ENTRADA | SALIDA"
+        integer cantidad
+        timestamptz fecha
+        integer id_venta FK "solo en SALIDA"
+        timestamptz creado_el
+        timestamptz actualizado_el
+        integer id_usuario FK
     }
 ```
 
-## Reglas que viven en la base
+## Diccionario de datos
 
-- `codigo` único; precio, stock y stock mínimo no pueden ser negativos.
-- `detalle_venta.precio_vendido` guarda el precio del momento de la venta.
-- `movimiento_inventario.tipo` solo admite `ENTRADA` o `SALIDA`.
-- Una ENTRADA no tiene `venta_id`; una SALIDA siempre lo tiene (esto lo garantiza el dominio, `MovimientoInventario`).
-- Los productos no se borran: se desactivan (`activo = false`).
+### usuarios — cuentas del sistema (control de acceso por roles)
+| Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
+|---|---|---|---|---|---|
+| id | integer | No | identity | PK | Identificador |
+| nombre_usuario | varchar(30) | No | | UNIQUE | Usuario de acceso (minúsculas) |
+| nombre_completo | varchar(120) | No | | | Nombre de la persona |
+| rol | varchar(15) | No | | CHECK en (ADMINISTRADOR, VENTAS, INVENTARIO) | Perfil de permisos |
+| clave_hash | varchar(255) | No | | | Hash de la contraseña (nunca la contraseña) |
+| estado | boolean | No | true | | true = puede entrar |
+| creado_el | timestamptz | No | now() | | Auditoría: alta |
+| actualizado_el | timestamptz | No | now() | trigger | Auditoría: último cambio |
+| id_usuario | integer | Sí | | FK → usuarios.id | Administrador que creó la cuenta |
 
-## Despliegue de la base de datos (gratis, con Neon)
+### productos — catálogo y stock actual
+| Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
+|---|---|---|---|---|---|
+| id | integer | No | identity | PK | Identificador |
+| codigo | varchar(30) | No | | UNIQUE | Código del artículo |
+| nombre | varchar(120) | No | | | Descripción comercial |
+| precio | numeric(10,2) | No | | CHECK ≥ 0 | Precio de venta vigente |
+| stock | integer | No | 0 | CHECK ≥ 0 | Unidades disponibles (solo cambia por movimientos) |
+| stock_minimo | integer | No | 0 | CHECK ≥ 0 | Umbral de reposición |
+| estado | boolean | No | true | | false = desactivado (no se vende) |
+| creado_el / actualizado_el | timestamptz | No | now() | trigger | Auditoría |
+| id_usuario | integer | No | | FK → usuarios.id | Quién registró el producto |
 
-1. Crear cuenta en <https://neon.tech> (plan Free, no pide tarjeta) y un proyecto nuevo con base `bodega`.
-2. Copiar la cadena de conexión (`postgresql://usuario:clave@ep-xxxx.neon.tech/bodega?sslmode=require`).
-3. Cargar el esquema desde tu PC (la base de Neon nace vacía, así que el `DROP TABLE` inicial no borra nada):
+### ventas — cabecera de la venta
+| Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
+|---|---|---|---|---|---|
+| id | integer | No | identity | PK | Número de venta |
+| fecha | timestamptz | No | now() | ix_ventas_fecha | Momento de la venta |
+| total | numeric(12,2) | No | 0 | CHECK ≥ 0 | Suma de los detalles |
+| creado_el / actualizado_el | timestamptz | No | now() | trigger | Auditoría |
+| id_usuario | integer | No | | FK → usuarios.id | Vendedor |
 
-```bash
-psql "CADENA_DE_NEON" -f sistema-inventario-api/db/schema.sql
-```
+### detalles_ventas — líneas de la venta (composición)
+| Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
+|---|---|---|---|---|---|
+| id | integer | No | identity | PK | Identificador |
+| id_venta | integer | No | | FK → ventas.id; UNIQUE (id_venta, id_producto) | Venta a la que pertenece |
+| id_producto | integer | No | | FK → productos.id | Producto vendido |
+| cantidad | integer | No | | CHECK > 0 | Unidades |
+| precio_vendido | numeric(10,2) | No | | CHECK ≥ 0 | Precio congelado al vender |
+| creado_el / actualizado_el | timestamptz | No | now() | trigger | Auditoría |
 
-   Sin `psql` instalado, se puede pegar el contenido de `schema.sql` en el **SQL Editor** de la consola de Neon.
-4. Comprobar: `\dt` debe listar `producto`, `venta`, `detalle_venta`, `movimiento_inventario`.
-5. Para probar la API local contra Neon, poner esa cadena en `DATABASE_URL` del `.env` de la API.
+### movimientos_inventario — historial de entradas y salidas
+| Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
+|---|---|---|---|---|---|
+| id | integer | No | identity | PK | Identificador |
+| id_producto | integer | No | | FK → productos.id | Producto afectado |
+| tipo | varchar(10) | No | | CHECK en (ENTRADA, SALIDA) | Sentido del movimiento |
+| cantidad | integer | No | | CHECK > 0 | Unidades |
+| fecha | timestamptz | No | now() | ix | Momento del movimiento |
+| id_venta | integer | Sí | | FK → ventas.id; CHECK: NULL en ENTRADA, obligatorio en SALIDA | Venta que originó la salida |
+| creado_el / actualizado_el | timestamptz | No | now() | trigger | Auditoría |
+| id_usuario | integer | No | | FK → usuarios.id | Quién registró |
 
-> **Nunca** volver a ejecutar `schema.sql` sobre la base ya con datos: empieza con `DROP TABLE ... CASCADE`.
+## Reglas que garantiza la base
+
+- Códigos de producto y nombres de usuario únicos; precio, stock y stock mínimo no negativos.
+- `detalles_ventas.precio_vendido` conserva el precio histórico aunque cambie el catálogo.
+- Una ENTRADA no tiene venta; una SALIDA siempre la tiene (`ck_movimientos_inventario_venta`).
+- Nada se borra: productos y usuarios se desactivan con `estado = false`; las FK de auditoría
+  impiden eliminar usuarios que registraron operaciones.
+- `actualizado_el` se actualiza solo (trigger `fn_actualizar_fecha`).
+
+## Crear la base en Neon (gratis)
+
+1. Cuenta en <https://neon.tech> (plan Free, sin tarjeta) y un proyecto nuevo.
+2. Copiar la cadena de conexión (`postgresql://usuario:clave@ep-xxxx.neon.tech/neondb?sslmode=require`).
+3. Abrir el **SQL Editor** de Neon, pegar `schema.sql` y ejecutarlo (o `psql "CADENA" -f db/schema.sql`).
+4. Comprobar que existan `usuarios`, `productos`, `ventas`, `detalles_ventas`, `movimientos_inventario`.
+5. Crear el primer administrador: `npm run crear-admin -- admin "Nombre Apellido" "clave-segura"` con
+   esa cadena en `DATABASE_URL`.
+
+> **Nunca** ejecutar `schema.sql` sobre una base con datos: empieza con `DROP TABLE ... CASCADE`.

@@ -109,8 +109,8 @@ describe('Usuario', () => {
         nombre_completo: 'Luis Quispe',
         rol: Rol.INVENTARIO,
         clave_hash: 'hash-secreto',
-        activo: true,
-        creado_en: new Date('2026-11-01T10:00:00Z'),
+        estado: true,
+        creado_el: new Date('2026-11-01T10:00:00Z'),
       });
       const json = JSON.parse(JSON.stringify(usuario));
       expect(json).toEqual({

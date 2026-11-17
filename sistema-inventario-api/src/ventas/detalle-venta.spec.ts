@@ -50,8 +50,8 @@ describe('DetalleVenta', () => {
   it('desdeFila convierte el numeric de pg y toJSON expone montos como texto', () => {
     const d = DetalleVenta.desdeFila({
       id: 5,
-      venta_id: 2,
-      producto_id: 1,
+      id_venta: 2,
+      id_producto: 1,
       cantidad: 2,
       precio_vendido: '4.50',
       producto_codigo: 'ARR',
