@@ -1,0 +1,33 @@
+<header class="border-b border-slate-200 bg-white">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
+    <a routerLink="/inicio" class="text-lg font-semibold text-indigo-700">Bodega Don Lucho</a>
+
+    @if (usuario(); as persona) {
+      <nav aria-label="Principal" class="flex flex-wrap gap-1 text-sm">
+        @for (enlace of enlaces(); track enlace.ruta) {
+          <a
+            [routerLink]="enlace.ruta"
+            routerLinkActive="bg-indigo-50 text-indigo-700"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="rounded-lg px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100"
+            >{{ enlace.texto }}</a
+          >
+        }
+      </nav>
+
+      <div class="ml-auto flex items-center gap-3 text-sm" data-testid="sesion">
+        <span class="text-slate-600">
+          <span class="font-medium text-slate-800">{{ persona.nombreCompleto }}</span>
+          <span class="insignia insignia-gris ml-2">{{ persona.etiquetaRol }}</span>
+        </span>
+        <button type="button" class="btn-secundario btn-chico" (click)="cerrarSesion()">
+          Cerrar sesión
+        </button>
+      </div>
+    }
+  </div>
+</header>
+
+<main class="mx-auto max-w-6xl px-4 py-6">
+  <router-outlet />
+</main>

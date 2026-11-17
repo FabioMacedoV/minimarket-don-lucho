@@ -1,0 +1,79 @@
+import { Inject, Injectable } from '@nestjs/common';
+import type { Pool } from 'pg';
+import { PG_POOL } from '../database/database.module.js';
+import { agregarFiltroPorDia } from '../database/filtro-por-dia.js';
+import type { Consultable } from '../database/transaccion.js';
+import {
+  MovimientoInventario,
+  type FilaMovimiento,
+  type TipoMovimiento,
+} from './movimiento-inventario.js';
+
+export interface FiltroMovimientos {
+  productoId?: number;
+  tipo?: TipoMovimiento;
+  /** Fecha local del negocio, formato AAAA-MM-DD, inclusive. */
+  desde?: string;
+  /** Fecha local del negocio, formato AAAA-MM-DD, inclusive. */
+  hasta?: string;
+  limite?: number;
+}
+
+export const LIMITE_MOVIMIENTOS_POR_DEFECTO = 100;
+
+@Injectable()
+export class InventarioRepository {
+  constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
+
+  async registrar(
+    movimiento: MovimientoInventario,
+    db: Consultable = this.pool,
+  ): Promise<MovimientoInventario> {
+    const { rows } = await db.query<{ id: number; fecha: Date }>(
+      `INSERT INTO movimiento_inventario (producto_id, tipo, cantidad, venta_id)
+       VALUES ($1, $2, $3, $4) RETURNING id, fecha`,
+      [
+        movimiento.productoId,
+        movimiento.tipo,
+        movimiento.cantidad,
+        movimiento.ventaId,
+      ],
+    );
+    movimiento.confirmarGuardado(rows[0].id, rows[0].fecha);
+    return movimiento;
+  }
+
+  /** Historial de movimientos, del más reciente al más antiguo. */
+  async listar(
+    filtro: FiltroMovimientos = {},
+    db: Consultable = this.pool,
+  ): Promise<MovimientoInventario[]> {
+    const condiciones: string[] = [];
+    const valores: unknown[] = [];
+    const parametro = (valor: unknown) => `$${valores.push(valor)}`;
+
+    if (filtro.productoId !== undefined) {
+      condiciones.push(`m.producto_id = ${parametro(filtro.productoId)}`);
+    }
+    if (filtro.tipo) {
+      condiciones.push(`m.tipo = ${parametro(filtro.tipo)}`);
+    }
+    agregarFiltroPorDia('m.fecha', filtro, condiciones, parametro);
+    const where = condiciones.length
+      ? `WHERE ${condiciones.join(' AND ')}`
+      : '';
+    const limite = parametro(filtro.limite ?? LIMITE_MOVIMIENTOS_POR_DEFECTO);
+
+    const { rows } = await db.query<FilaMovimiento>(
+      `SELECT m.id, m.producto_id, m.tipo, m.cantidad, m.fecha, m.venta_id,
+              p.codigo AS producto_codigo, p.nombre AS producto_nombre
+       FROM movimiento_inventario m
+       JOIN producto p ON p.id = m.producto_id
+       ${where}
+       ORDER BY m.fecha DESC, m.id DESC
+       LIMIT ${limite}`,
+      valores,
+    );
+    return rows.map((fila) => MovimientoInventario.desdeFila(fila));
+  }
+}

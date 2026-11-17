@@ -1,0 +1,189 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="titulo-pagina">Productos</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Catálogo con precios y stock mínimo. Los productos no se borran: se desactivan.
+    </p>
+  </div>
+  @if (puedeModificar) {
+    <button type="button" class="btn-primario" (click)="nuevo()">Nuevo producto</button>
+  }
+</div>
+
+@if (mensaje(); as texto) {
+  <p class="aviso-exito mt-4" role="status" data-testid="mensaje">{{ texto }}</p>
+}
+@if (errorAccion(); as error) {
+  <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+}
+
+@if (puedeModificar && formularioAbierto()) {
+  <section class="tarjeta mt-4" aria-labelledby="titulo-formulario">
+    <h2 id="titulo-formulario" class="titulo-seccion">
+      {{ editando() ? 'Editar producto' : 'Nuevo producto' }}
+    </h2>
+
+    <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="codigo" class="etiqueta-campo">Código</label>
+        <input id="codigo" type="text" class="campo" formControlName="codigo" maxlength="30" />
+        @if (invalidoYTocado('codigo')) {
+          <p class="error-campo">El código es obligatorio (máximo 30 caracteres).</p>
+        }
+      </div>
+
+      <div>
+        <label for="nombre" class="etiqueta-campo">Nombre</label>
+        <input id="nombre" type="text" class="campo" formControlName="nombre" maxlength="120" />
+        @if (invalidoYTocado('nombre')) {
+          <p class="error-campo">El nombre es obligatorio (máximo 120 caracteres).</p>
+        }
+      </div>
+
+      <div>
+        <label for="precio" class="etiqueta-campo">Precio de venta (S/)</label>
+        <input
+          id="precio"
+          type="number"
+          step="0.01"
+          min="0"
+          class="campo"
+          formControlName="precio"
+        />
+        @if (invalidoYTocado('precio')) {
+          <p class="error-campo">Ingresa un precio de 0 o más, con hasta 2 decimales.</p>
+        }
+      </div>
+
+      <div>
+        <label for="stockMinimo" class="etiqueta-campo">Stock mínimo</label>
+        <input
+          id="stockMinimo"
+          type="number"
+          step="1"
+          min="0"
+          class="campo"
+          formControlName="stockMinimo"
+        />
+        @if (invalidoYTocado('stockMinimo')) {
+          <p class="error-campo">Ingresa un número entero de 0 o más.</p>
+        }
+      </div>
+
+      @if (errorFormulario(); as error) {
+        <p class="aviso-error sm:col-span-2" role="alert" data-testid="error-formulario">
+          {{ error }}
+        </p>
+      }
+
+      <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <button type="submit" class="btn-primario" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Guardar' }}
+        </button>
+        <button type="button" class="btn-secundario" (click)="cancelar()">Cancelar</button>
+      </div>
+    </form>
+  </section>
+}
+
+<section class="tarjeta mt-4" aria-label="Listado de productos">
+  <div class="flex flex-wrap items-end gap-4">
+    <div class="min-w-48 flex-1">
+      <label for="busqueda" class="etiqueta-campo">Buscar por código o nombre</label>
+      <input
+        #buscador
+        id="busqueda"
+        type="search"
+        class="campo"
+        placeholder="Ej. agua"
+        [value]="busqueda()"
+        (input)="busqueda.set(buscador.value)"
+      />
+    </div>
+    <label class="flex items-center gap-2 pb-2 text-sm text-slate-700">
+      <input
+        #inactivos
+        type="checkbox"
+        class="size-4 rounded border-slate-300"
+        [checked]="incluirInactivos()"
+        (change)="alternarInactivos(inactivos.checked)"
+      />
+      Mostrar desactivados
+    </label>
+  </div>
+
+  @if (errorCarga(); as error) {
+    <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+  } @else if (cargando() && productos().length === 0) {
+    <p class="mt-4 text-sm text-slate-500">Cargando productos…</p>
+  } @else if (visibles().length === 0) {
+    <p class="aviso-info mt-4" data-testid="sin-productos">
+      {{
+        productos().length === 0
+          ? 'Aún no hay productos. Crea el primero con «Nuevo producto».'
+          : 'Ningún producto coincide con la búsqueda.'
+      }}
+    </p>
+  } @else {
+    <div class="mt-4 overflow-x-auto">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Código</th>
+            <th scope="col">Nombre</th>
+            <th scope="col" class="numero">Precio</th>
+            <th scope="col" class="numero">Stock</th>
+            <th scope="col" class="numero">Mínimo</th>
+            <th scope="col">Estado</th>
+            @if (puedeModificar) {
+              <th scope="col"><span class="sr-only">Acciones</span></th>
+            }
+          </tr>
+        </thead>
+        <tbody>
+          @for (p of visibles(); track p.id) {
+            <tr [attr.data-producto]="p.codigo">
+              <td class="font-mono text-xs">{{ p.codigo }}</td>
+              <td>{{ p.nombre }}</td>
+              <td class="numero">{{ p.precioFormateado }}</td>
+              <td class="numero">
+                {{ p.stock }}
+                @if (p.activo && p.tieneStockBajo()) {
+                  <span class="insignia insignia-alerta ml-1" data-testid="stock-bajo"
+                    >Stock bajo</span
+                  >
+                }
+              </td>
+              <td class="numero">{{ p.stockMinimo }}</td>
+              <td>
+                <span
+                  class="insignia"
+                  [class.insignia-ok]="p.activo"
+                  [class.insignia-gris]="!p.activo"
+                >
+                  {{ p.activo ? 'Activo' : 'Desactivado' }}
+                </span>
+              </td>
+              @if (puedeModificar) {
+                <td class="whitespace-nowrap text-right">
+                  <button type="button" class="btn-secundario btn-chico" (click)="editar(p)">
+                    Editar
+                  </button>
+                  <button
+                    type="button"
+                    class="ml-1 btn-chico"
+                    [class.btn-peligro]="p.activo"
+                    [class.btn-secundario]="!p.activo"
+                    (click)="cambiarEstado(p)"
+                  >
+                    {{ p.activo ? 'Desactivar' : 'Activar' }}
+                  </button>
+                </td>
+              }
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>

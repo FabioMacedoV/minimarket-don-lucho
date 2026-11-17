@@ -1,0 +1,53 @@
+<div class="mx-auto mt-8 max-w-sm">
+  <section class="tarjeta" aria-labelledby="titulo-login">
+    <h1 id="titulo-login" class="titulo-pagina">Iniciar sesión</h1>
+    <p class="mt-1 text-sm text-slate-500">Ingresa con tu usuario y contraseña.</p>
+
+    @if (sesionExpirada) {
+      <p class="aviso-info mt-4" role="status" data-testid="sesion-expirada">
+        Tu sesión expiró. Inicia sesión de nuevo.
+      </p>
+    }
+
+    <form [formGroup]="formulario" (ngSubmit)="entrar()" class="mt-4 grid gap-4">
+      <div>
+        <label for="usuario" class="etiqueta-campo">Usuario</label>
+        <input
+          id="usuario"
+          type="text"
+          class="campo"
+          formControlName="usuario"
+          autocomplete="username"
+          autocapitalize="none"
+          maxlength="30"
+        />
+        @if (invalidoYTocado('usuario')) {
+          <p class="error-campo">Ingresa tu usuario.</p>
+        }
+      </div>
+
+      <div>
+        <label for="clave" class="etiqueta-campo">Contraseña</label>
+        <input
+          id="clave"
+          type="password"
+          class="campo"
+          formControlName="clave"
+          autocomplete="current-password"
+          maxlength="128"
+        />
+        @if (invalidoYTocado('clave')) {
+          <p class="error-campo">Ingresa tu contraseña.</p>
+        }
+      </div>
+
+      @if (error(); as mensaje) {
+        <p class="aviso-error" role="alert" data-testid="error-login">{{ mensaje }}</p>
+      }
+
+      <button type="submit" class="btn-primario" [disabled]="entrando()">
+        {{ entrando() ? 'Ingresando…' : 'Ingresar' }}
+      </button>
+    </form>
+  </section>
+</div>

@@ -1,0 +1,25 @@
+# Dependencias y compilados
+node_modules/
+dist/
+build/
+.angular/
+coverage/
+*.tsbuildinfo
+
+# Variables de entorno (NUNCA subir credenciales)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.idea/
+.claude/settings.local.json
+
+# Respaldo de los repositorios originales
+_respaldo_git/

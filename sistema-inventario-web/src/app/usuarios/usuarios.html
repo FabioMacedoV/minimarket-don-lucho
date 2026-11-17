@@ -1,0 +1,191 @@
+<div class="flex flex-wrap items-center justify-between gap-3">
+  <div>
+    <h1 class="titulo-pagina">Usuarios</h1>
+    <p class="mt-1 text-sm text-slate-500">
+      Quién puede entrar al sistema y con qué rol. Las cuentas no se borran: se desactivan.
+    </p>
+  </div>
+  <button type="button" class="btn-primario" (click)="nuevo()">Nuevo usuario</button>
+</div>
+
+@if (mensaje(); as texto) {
+  <p class="aviso-exito mt-4" role="status" data-testid="mensaje">{{ texto }}</p>
+}
+@if (errorAccion(); as error) {
+  <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+}
+
+@if (formularioAbierto()) {
+  <section class="tarjeta mt-4" aria-labelledby="titulo-formulario">
+    <h2 id="titulo-formulario" class="titulo-seccion">Nuevo usuario</h2>
+
+    <form [formGroup]="formulario" (ngSubmit)="crear()" class="mt-4 grid gap-4 sm:grid-cols-2">
+      <div>
+        <label for="nombreUsuario" class="etiqueta-campo">Usuario</label>
+        <input
+          id="nombreUsuario"
+          type="text"
+          class="campo"
+          formControlName="nombreUsuario"
+          autocomplete="off"
+          autocapitalize="none"
+          maxlength="30"
+        />
+        @if (invalidoYTocado('nombreUsuario')) {
+          <p class="error-campo">
+            De 3 a 30 caracteres: letras, números, punto, guion o guion bajo.
+          </p>
+        }
+      </div>
+
+      <div>
+        <label for="nombreCompleto" class="etiqueta-campo">Nombre completo</label>
+        <input
+          id="nombreCompleto"
+          type="text"
+          class="campo"
+          formControlName="nombreCompleto"
+          maxlength="120"
+        />
+        @if (invalidoYTocado('nombreCompleto')) {
+          <p class="error-campo">El nombre completo es obligatorio.</p>
+        }
+      </div>
+
+      <div>
+        <label for="rol" class="etiqueta-campo">Rol</label>
+        <select id="rol" class="campo" formControlName="rol">
+          @for (rol of roles; track rol) {
+            <option [value]="rol">{{ etiquetas[rol] }}</option>
+          }
+        </select>
+      </div>
+
+      <div>
+        <label for="clave" class="etiqueta-campo">Contraseña</label>
+        <input
+          id="clave"
+          type="password"
+          class="campo"
+          formControlName="clave"
+          autocomplete="new-password"
+          maxlength="128"
+        />
+        @if (invalidoYTocado('clave')) {
+          <p class="error-campo">La contraseña debe tener al menos 8 caracteres.</p>
+        }
+      </div>
+
+      @if (errorFormulario(); as error) {
+        <p class="aviso-error sm:col-span-2" role="alert" data-testid="error-formulario">
+          {{ error }}
+        </p>
+      }
+
+      <div class="flex flex-wrap gap-2 sm:col-span-2">
+        <button type="submit" class="btn-primario" [disabled]="guardando()">
+          {{ guardando() ? 'Guardando…' : 'Crear usuario' }}
+        </button>
+        <button type="button" class="btn-secundario" (click)="cancelar()">Cancelar</button>
+      </div>
+    </form>
+  </section>
+}
+
+<section class="tarjeta mt-4" aria-label="Listado de usuarios">
+  @if (errorCarga(); as error) {
+    <p class="aviso-error" role="alert">{{ error }}</p>
+  } @else if (cargando() && usuarios().length === 0) {
+    <p class="text-sm text-slate-500">Cargando usuarios…</p>
+  } @else {
+    <div class="overflow-x-auto">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Usuario</th>
+            <th scope="col">Nombre</th>
+            <th scope="col">Rol</th>
+            <th scope="col">Estado</th>
+            <th scope="col"><span class="sr-only">Acciones</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (u of usuarios(); track u.id) {
+            <tr [attr.data-usuario]="u.nombreUsuario">
+              <td class="font-mono text-xs">
+                {{ u.nombreUsuario }}
+                @if (esYo(u)) {
+                  <span class="insignia insignia-gris ml-1" data-testid="tu-cuenta">Tú</span>
+                }
+              </td>
+              <td>{{ u.nombreCompleto }}</td>
+              <td>{{ u.etiquetaRol }}</td>
+              <td>
+                <span
+                  class="insignia"
+                  [class.insignia-ok]="u.activo"
+                  [class.insignia-gris]="!u.activo"
+                >
+                  {{ u.activo ? 'Activo' : 'Desactivado' }}
+                </span>
+              </td>
+              <td class="whitespace-nowrap text-right">
+                <button
+                  type="button"
+                  class="btn-secundario btn-chico"
+                  (click)="abrirRestablecer(u)"
+                  [attr.aria-label]="'Cambiar contraseña de ' + u.nombreUsuario"
+                >
+                  Cambiar contraseña
+                </button>
+                @if (!esYo(u)) {
+                  <button
+                    type="button"
+                    class="ml-1 btn-chico"
+                    [class.btn-peligro]="u.activo"
+                    [class.btn-secundario]="!u.activo"
+                    (click)="cambiarEstado(u)"
+                    [attr.aria-label]="
+                      (u.activo ? 'Desactivar a ' : 'Activar a ') + u.nombreUsuario
+                    "
+                  >
+                    {{ u.activo ? 'Desactivar' : 'Activar' }}
+                  </button>
+                }
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
+
+@if (restableciendo(); as cuenta) {
+  <section class="tarjeta mt-4" aria-labelledby="titulo-clave">
+    <h2 id="titulo-clave" class="titulo-seccion">
+      Nueva contraseña para «{{ cuenta.nombreUsuario }}»
+    </h2>
+    <div class="mt-4 flex flex-wrap items-end gap-3">
+      <div class="min-w-56">
+        <label for="claveNueva" class="etiqueta-campo">Contraseña nueva</label>
+        <input
+          id="claveNueva"
+          type="password"
+          class="campo"
+          [formControl]="claveNueva"
+          autocomplete="new-password"
+          maxlength="128"
+        />
+        @if (claveNueva.invalid && claveNueva.touched) {
+          <p class="error-campo">La contraseña debe tener al menos 8 caracteres.</p>
+        }
+      </div>
+      <button type="button" class="btn-primario" (click)="restablecer()">Guardar</button>
+      <button type="button" class="btn-secundario" (click)="cancelarRestablecer()">Cancelar</button>
+    </div>
+    @if (errorClave(); as error) {
+      <p class="aviso-error mt-3" role="alert" data-testid="error-clave">{{ error }}</p>
+    }
+  </section>
+}

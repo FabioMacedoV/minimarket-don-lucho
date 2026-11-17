@@ -1,0 +1,114 @@
+<h1 class="titulo-pagina">Ventas</h1>
+<p class="mt-1 text-sm text-slate-500">
+  Consulta las ventas por fecha, con su detalle y el total vendido.
+</p>
+
+<section class="tarjeta mt-6" aria-label="Consulta de ventas">
+  <form [formGroup]="filtros" (ngSubmit)="consultar()" class="flex flex-wrap items-end gap-4">
+    <div>
+      <label for="desde" class="etiqueta-campo">Desde</label>
+      <input id="desde" type="date" class="campo" formControlName="desde" />
+    </div>
+    <div>
+      <label for="hasta" class="etiqueta-campo">Hasta</label>
+      <input id="hasta" type="date" class="campo" formControlName="hasta" />
+    </div>
+    <div class="flex flex-wrap gap-2">
+      <button type="submit" class="btn-primario">Consultar</button>
+      <button type="button" class="btn-secundario" (click)="verHoy()">Hoy</button>
+      <button type="button" class="btn-secundario" (click)="verTodas()">Todas</button>
+    </div>
+  </form>
+
+  @if (error(); as mensaje) {
+    <p class="aviso-error mt-4" role="alert">{{ mensaje }}</p>
+  } @else if (listado(); as datos) {
+    <div
+      class="mt-5 flex flex-wrap items-baseline justify-between gap-2 border-t border-slate-200 pt-4"
+    >
+      <span class="text-sm text-slate-500" data-testid="cantidad">
+        {{ datos.cantidadVentas }}
+        {{ datos.cantidadVentas === 1 ? 'venta' : 'ventas' }}
+        @if (datos.cantidadVentas > datos.ventas.length) {
+          (se muestran las {{ datos.ventas.length }} más recientes)
+        }
+      </span>
+      <span class="text-sm text-slate-500">
+        Total vendido:
+        <strong class="text-xl text-slate-900 tabular-nums" data-testid="total">{{
+          datos.totalVendidoFormateado
+        }}</strong>
+      </span>
+    </div>
+
+    @if (datos.ventas.length === 0) {
+      <p class="aviso-info mt-4" data-testid="sin-ventas">No hay ventas en el período elegido.</p>
+    } @else {
+      <div class="mt-4 overflow-x-auto">
+        <table class="tabla">
+          <thead>
+            <tr>
+              <th scope="col">N.º</th>
+              <th scope="col">Fecha y hora</th>
+              <th scope="col" class="numero">Artículos</th>
+              <th scope="col" class="numero">Total</th>
+              <th scope="col"><span class="sr-only">Detalle</span></th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (venta of datos.ventas; track venta.id) {
+              <tr [attr.data-venta]="venta.id">
+                <td class="font-medium">#{{ venta.id }}</td>
+                <td class="whitespace-nowrap">{{ formatearFechaHora(venta.fecha) }}</td>
+                <td class="numero">{{ venta.cantidadArticulos }}</td>
+                <td class="numero">{{ venta.totalFormateado }}</td>
+                <td class="text-right">
+                  <button
+                    type="button"
+                    class="btn-secundario btn-chico"
+                    [attr.aria-expanded]="expandidas().has(venta.id)"
+                    [attr.aria-label]="'Detalle de la venta ' + venta.id"
+                    (click)="alternarDetalle(venta)"
+                  >
+                    {{ expandidas().has(venta.id) ? 'Ocultar' : 'Ver detalle' }}
+                  </button>
+                </td>
+              </tr>
+              @if (expandidas().has(venta.id)) {
+                <tr [attr.data-detalle]="venta.id">
+                  <td colspan="5" class="bg-slate-50">
+                    <table class="tabla">
+                      <thead>
+                        <tr>
+                          <th scope="col">Producto</th>
+                          <th scope="col" class="numero">Cantidad</th>
+                          <th scope="col" class="numero">Precio</th>
+                          <th scope="col" class="numero">Subtotal</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        @for (d of venta.detalles; track d.productoId) {
+                          <tr>
+                            <td>
+                              {{ d.productoNombre }}
+                              <span class="text-slate-500">({{ d.productoCodigo }})</span>
+                            </td>
+                            <td class="numero">{{ d.cantidad }}</td>
+                            <td class="numero">{{ d.precioVendidoFormateado }}</td>
+                            <td class="numero">{{ d.subtotalFormateado }}</td>
+                          </tr>
+                        }
+                      </tbody>
+                    </table>
+                  </td>
+                </tr>
+              }
+            }
+          </tbody>
+        </table>
+      </div>
+    }
+  } @else if (cargando()) {
+    <p class="mt-4 text-sm text-slate-500">Cargando ventas…</p>
+  }
+</section>

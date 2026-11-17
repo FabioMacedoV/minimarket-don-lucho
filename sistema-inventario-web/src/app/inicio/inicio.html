@@ -1,0 +1,60 @@
+<h1 class="titulo-pagina">Inicio</h1>
+<p class="mt-1 text-sm text-slate-500">Resumen del día {{ diaFormateado }}.</p>
+
+<div class="mt-6 grid gap-6 md:grid-cols-2">
+  @if (veVentas) {
+    <section class="tarjeta" aria-labelledby="titulo-ventas">
+      <h2 id="titulo-ventas" class="titulo-seccion">Ventas de hoy</h2>
+
+      @if (errorVentas(); as error) {
+        <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+      } @else if (ventasDeHoy(); as resumen) {
+        <p class="mt-4 text-3xl font-semibold tabular-nums" data-testid="total-hoy">
+          {{ resumen.totalVendidoFormateado }}
+        </p>
+        <p class="text-sm text-slate-500" data-testid="cantidad-hoy">
+          {{ resumen.cantidadVentas }}
+          {{ resumen.cantidadVentas === 1 ? 'venta registrada' : 'ventas registradas' }}
+        </p>
+      } @else {
+        <p class="mt-4 text-sm text-slate-500">Cargando…</p>
+      }
+
+      <div class="mt-5 flex flex-wrap gap-2">
+        <a routerLink="/ventas/nueva" class="btn-primario">Registrar venta</a>
+        <a routerLink="/ventas" class="btn-secundario">Ver historial</a>
+      </div>
+    </section>
+  }
+
+  <section class="tarjeta" aria-labelledby="titulo-stock">
+    <h2 id="titulo-stock" class="titulo-seccion">Productos por reponer</h2>
+
+    @if (errorStockBajo(); as error) {
+      <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+    } @else if (stockBajo(); as lista) {
+      @if (lista.length === 0) {
+        <p class="aviso-exito mt-4" data-testid="sin-alertas">
+          Todo en orden: ningún producto está en su stock mínimo.
+        </p>
+      } @else {
+        <ul class="mt-4 divide-y divide-slate-100" data-testid="lista-stock-bajo">
+          @for (p of lista; track p.id) {
+            <li class="flex items-center justify-between gap-3 py-2 text-sm">
+              <span>
+                <span class="font-medium">{{ p.nombre }}</span>
+                <span class="ml-1 text-slate-500">({{ p.codigo }})</span>
+              </span>
+              <span class="insignia insignia-alerta">{{ p.stock }} / mín. {{ p.stockMinimo }}</span>
+            </li>
+          }
+        </ul>
+        @if (puedeReponer) {
+          <a routerLink="/inventario" class="btn-secundario mt-4">Registrar entrada</a>
+        }
+      }
+    } @else {
+      <p class="mt-4 text-sm text-slate-500">Cargando…</p>
+    }
+  </section>
+</div>

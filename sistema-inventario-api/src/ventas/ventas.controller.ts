@@ -1,0 +1,36 @@
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseIntPipe,
+  Post,
+  Query,
+} from '@nestjs/common';
+import { Roles } from '../auth/decoradores.js';
+import { Rol } from '../usuarios/rol.js';
+import { CrearVentaDto } from './dto/crear-venta.dto.js';
+import { ListarVentasQuery } from './dto/listar-ventas.query.js';
+import type { Venta } from './venta.js';
+import { VentasService, type ListadoVentas } from './ventas.service.js';
+
+@Controller('ventas')
+@Roles(Rol.VENTAS)
+export class VentasController {
+  constructor(private readonly servicio: VentasService) {}
+
+  @Post()
+  registrar(@Body() dto: CrearVentaDto): Promise<Venta> {
+    return this.servicio.registrar(dto);
+  }
+
+  @Get()
+  listar(@Query() query: ListarVentasQuery): Promise<ListadoVentas> {
+    return this.servicio.listar(query);
+  }
+
+  @Get(':id')
+  obtener(@Param('id', ParseIntPipe) id: number): Promise<Venta> {
+    return this.servicio.obtener(id);
+  }
+}

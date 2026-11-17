@@ -1,0 +1,153 @@
+<h1 class="titulo-pagina">Inventario</h1>
+<p class="mt-1 text-sm text-slate-500">
+  Registra la mercadería que recibes. Las ventas descuentan el stock solas; la carga inicial de un
+  producto también se registra aquí como una entrada.
+</p>
+
+<section class="tarjeta mt-6" aria-labelledby="titulo-entrada">
+  <h2 id="titulo-entrada" class="titulo-seccion">Registrar entrada de mercadería</h2>
+
+  @if (errorProductos(); as error) {
+    <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+  }
+
+  <form
+    [formGroup]="entrada"
+    (ngSubmit)="registrarEntrada()"
+    class="mt-4 grid gap-4 sm:grid-cols-3"
+  >
+    <div class="sm:col-span-2">
+      <label for="producto" class="etiqueta-campo">Producto</label>
+      <select id="producto" class="campo" formControlName="productoId">
+        <option [ngValue]="null">Selecciona un producto…</option>
+        @for (p of productos(); track p.id) {
+          <option [ngValue]="p.id">{{ p.etiqueta }} (stock {{ p.stock }})</option>
+        }
+      </select>
+      @if (invalidoYTocado('productoId')) {
+        <p class="error-campo">Selecciona el producto que recibiste.</p>
+      }
+    </div>
+
+    <div>
+      <label for="cantidad" class="etiqueta-campo">Cantidad recibida</label>
+      <input
+        id="cantidad"
+        type="number"
+        min="1"
+        step="1"
+        class="campo"
+        formControlName="cantidad"
+      />
+      @if (invalidoYTocado('cantidad')) {
+        <p class="error-campo">Ingresa un número entero mayor que cero.</p>
+      }
+    </div>
+
+    @if (productoElegido(); as elegido) {
+      <p class="aviso-info sm:col-span-3" data-testid="vista-previa">
+        Stock actual de {{ elegido.nombre }}: <strong>{{ elegido.stock }}</strong>
+        @if (entrada.controls.cantidad.valid && entrada.controls.cantidad.value) {
+          → quedará en <strong>{{ elegido.stock + entrada.controls.cantidad.value }}</strong>
+        }
+      </p>
+    }
+
+    @if (errorEntrada(); as error) {
+      <p class="aviso-error sm:col-span-3" role="alert" data-testid="error-entrada">{{ error }}</p>
+    }
+    @if (mensaje(); as texto) {
+      <p class="aviso-exito sm:col-span-3" role="status" data-testid="mensaje">{{ texto }}</p>
+    }
+
+    <div class="sm:col-span-3">
+      <button type="submit" class="btn-primario" [disabled]="registrando()">
+        {{ registrando() ? 'Registrando…' : 'Registrar entrada' }}
+      </button>
+    </div>
+  </form>
+</section>
+
+<section class="tarjeta mt-6" aria-labelledby="titulo-historial">
+  <h2 id="titulo-historial" class="titulo-seccion">Historial de movimientos</h2>
+
+  <form
+    [formGroup]="filtros"
+    (ngSubmit)="cargarMovimientos()"
+    class="mt-4 grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+  >
+    <div>
+      <label for="filtro-producto" class="etiqueta-campo">Producto</label>
+      <select id="filtro-producto" class="campo" formControlName="productoId">
+        <option value="">Todos</option>
+        @for (p of productos(); track p.id) {
+          <option [value]="p.id">{{ p.etiqueta }}</option>
+        }
+      </select>
+    </div>
+    <div>
+      <label for="filtro-tipo" class="etiqueta-campo">Tipo</label>
+      <select id="filtro-tipo" class="campo" formControlName="tipo">
+        <option value="">Todos</option>
+        <option value="ENTRADA">Entradas</option>
+        <option value="SALIDA">Salidas (ventas)</option>
+      </select>
+    </div>
+    <div>
+      <label for="filtro-desde" class="etiqueta-campo">Desde</label>
+      <input id="filtro-desde" type="date" class="campo" formControlName="desde" />
+    </div>
+    <div>
+      <label for="filtro-hasta" class="etiqueta-campo">Hasta</label>
+      <input id="filtro-hasta" type="date" class="campo" formControlName="hasta" />
+    </div>
+    <div class="flex flex-wrap gap-2 sm:col-span-2 lg:col-span-4">
+      <button type="submit" class="btn-secundario">Filtrar</button>
+      <button type="button" class="btn-secundario" (click)="limpiarFiltros()">
+        Limpiar filtros
+      </button>
+    </div>
+  </form>
+
+  @if (errorMovimientos(); as error) {
+    <p class="aviso-error mt-4" role="alert">{{ error }}</p>
+  } @else if (cargandoMovimientos() && movimientos().length === 0) {
+    <p class="mt-4 text-sm text-slate-500">Cargando historial…</p>
+  } @else if (movimientos().length === 0) {
+    <p class="aviso-info mt-4" data-testid="sin-movimientos">No hay movimientos para mostrar.</p>
+  } @else {
+    <div class="mt-4 overflow-x-auto">
+      <table class="tabla">
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Producto</th>
+            <th scope="col">Tipo</th>
+            <th scope="col" class="numero">Cantidad</th>
+            <th scope="col">Venta</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (m of movimientos(); track m.id) {
+            <tr>
+              <td class="whitespace-nowrap">{{ formatearFechaHora(m.fecha) }}</td>
+              <td>
+                {{ m.productoNombre }} <span class="text-slate-500">({{ m.productoCodigo }})</span>
+              </td>
+              <td>
+                <span
+                  class="insignia"
+                  [class.insignia-ok]="m.esEntrada()"
+                  [class.insignia-gris]="!m.esEntrada()"
+                  >{{ m.etiquetaTipo }}</span
+                >
+              </td>
+              <td class="numero">{{ m.efectoEnStock() > 0 ? '+' : '' }}{{ m.efectoEnStock() }}</td>
+              <td>{{ m.ventaId ? '#' + m.ventaId : '—' }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  }
+</section>
