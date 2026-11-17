@@ -97,9 +97,7 @@ export class CategoriasPagina implements OnInit {
         this.guardando.set(false);
         this.formularioAbierto.set(false);
         this.editando.set(null);
-        this.mensaje.set(
-          `Categoría "${categoria.nombre}" ${editada ? 'actualizada' : 'creada'}.`,
-        );
+        this.mensaje.set(`Categoría "${categoria.nombre}" ${editada ? 'actualizada' : 'creada'}.`);
         this.cargar();
       },
       error: (e) => {

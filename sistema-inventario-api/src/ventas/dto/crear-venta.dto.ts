@@ -26,6 +26,7 @@ export class ItemVentaDto {
   cantidad: number;
 }
 
+/** Cuerpo de `POST /api/ventas`: de 1 a 100 líneas. */
 export class CrearVentaDto {
   @IsArray({ message: 'items debe ser una lista de productos' })
   @ArrayMinSize(1, { message: 'La venta debe incluir al menos un producto' })

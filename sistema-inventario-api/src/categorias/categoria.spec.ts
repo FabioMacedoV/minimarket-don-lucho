@@ -17,7 +17,9 @@ describe('Categoria', () => {
     expect(
       () => new Categoria({ nombre: 'A', descripcion: 'x'.repeat(201) }),
     ).toThrow(ReglaNegocioError);
-    expect(new Categoria({ nombre: 'A', descripcion: '   ' }).descripcion).toBeNull();
+    expect(
+      new Categoria({ nombre: 'A', descripcion: '   ' }).descripcion,
+    ).toBeNull();
   });
 
   it('se desactiva y reactiva en lugar de borrarse', () => {
@@ -35,7 +37,12 @@ describe('Categoria', () => {
   });
 
   it('desdeFila traduce estado y toJSON expone la forma de la API', () => {
-    const c = Categoria.desdeFila({ id: 2, nombre: 'Abarrotes', descripcion: null, estado: false });
+    const c = Categoria.desdeFila({
+      id: 2,
+      nombre: 'Abarrotes',
+      descripcion: null,
+      estado: false,
+    });
     expect(JSON.parse(JSON.stringify(c))).toEqual({
       id: 2,
       nombre: 'Abarrotes',

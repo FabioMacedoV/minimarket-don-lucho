@@ -5,6 +5,7 @@ import type { Rol } from './rol.js';
 import { Usuario } from './usuario.js';
 import { UsuariosRepository } from './usuarios.repository.js';
 
+/** Datos para crear una cuenta (la contraseña llega en texto plano y se hashea aquí). */
 export interface DatosNuevoUsuario {
   nombreUsuario: string;
   nombreCompleto: string;
@@ -12,6 +13,7 @@ export interface DatosNuevoUsuario {
   clave: string;
 }
 
+/** Reglas de negocio de las cuentas: alta, activación y cambio de contraseña. */
 @Injectable()
 export class UsuariosService {
   constructor(
@@ -19,6 +21,13 @@ export class UsuariosService {
     private readonly hasheador: HasheadorClave,
   ) {}
 
+  /**
+   * Crea una cuenta con la contraseña hasheada.
+   * @param datos Datos validados.
+   * @param idUsuarioCreador Administrador que la crea (auditoría).
+   * @returns El usuario creado.
+   * @throws {ReglaNegocioError} Si el nombre ya existe o la contraseña no es válida.
+   */
   async crear(
     datos: DatosNuevoUsuario,
     idUsuarioCreador: number | null = null,
@@ -38,10 +47,12 @@ export class UsuariosService {
     return this.repositorio.crear(usuario, idUsuarioCreador);
   }
 
+  /** @returns Todas las cuentas. */
   listar(): Promise<Usuario[]> {
     return this.repositorio.listar();
   }
 
+  /** @returns El usuario (sin distinguir mayúsculas) o `null`. */
   buscarPorNombreUsuario(nombreUsuario: string): Promise<Usuario | null> {
     return this.repositorio.buscarPorNombreUsuario(
       Usuario.normalizarNombreUsuario(nombreUsuario),
@@ -54,6 +65,12 @@ export class UsuariosService {
     return usuario?.activo ? usuario : null;
   }
 
+  /**
+   * @param id Cuenta a desactivar.
+   * @param actorId Administrador que lo pide.
+   * @throws {ReglaNegocioError} Si intenta desactivarse a sí mismo.
+   * @throws {NotFoundException} Si la cuenta no existe.
+   */
   async desactivar(id: number, actorId: number): Promise<Usuario> {
     if (id === actorId) {
       throw new ReglaNegocioError('No puedes desactivar tu propia cuenta');
@@ -64,6 +81,7 @@ export class UsuariosService {
     return usuario;
   }
 
+  /** @throws {NotFoundException} Si la cuenta no existe. */
   async activar(id: number): Promise<Usuario> {
     const usuario = await this.obtener(id);
     usuario.activar();
@@ -71,6 +89,10 @@ export class UsuariosService {
     return usuario;
   }
 
+  /**
+   * Asigna una contraseña nueva (validada y hasheada).
+   * @throws {ReglaNegocioError} Si la contraseña no es válida.
+   */
   async restablecerClave(id: number, clave: string): Promise<Usuario> {
     Usuario.validarClave(clave);
     const usuario = await this.obtener(id);

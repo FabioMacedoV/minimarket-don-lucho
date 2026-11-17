@@ -247,7 +247,13 @@ describe('ProductosPagina', () => {
   describe('categorías', () => {
     const conCategorias = [
       productoApi({ id: 1, codigo: 'AGUA', nombre: 'Agua', idCategoria: 1, categoria: 'Bebidas' }),
-      productoApi({ id: 2, codigo: 'ARR', nombre: 'Arroz', idCategoria: 2, categoria: 'Abarrotes' }),
+      productoApi({
+        id: 2,
+        codigo: 'ARR',
+        nombre: 'Arroz',
+        idCategoria: 2,
+        categoria: 'Abarrotes',
+      }),
       productoApi({ id: 3, codigo: 'VELA', nombre: 'Vela' }),
     ];
     const elegir = (id: string, valor: string) => {

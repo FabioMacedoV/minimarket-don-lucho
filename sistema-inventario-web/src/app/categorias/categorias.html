@@ -93,7 +93,11 @@
               <td class="font-medium">{{ c.nombre }}</td>
               <td class="text-slate-600">{{ c.descripcion ?? '—' }}</td>
               <td>
-                <span class="insignia" [class.insignia-ok]="c.activo" [class.insignia-gris]="!c.activo">
+                <span
+                  class="insignia"
+                  [class.insignia-ok]="c.activo"
+                  [class.insignia-gris]="!c.activo"
+                >
                   {{ c.activo ? 'Activa' : 'Desactivada' }}
                 </span>
               </td>

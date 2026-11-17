@@ -15,6 +15,7 @@ import { ListarVentasQuery } from './dto/listar-ventas.query.js';
 import type { Venta } from './venta.js';
 import { VentasService, type ListadoVentas } from './ventas.service.js';
 
+/** Rutas de ventas (`/api/ventas`), solo rol VENTAS (y administrador). */
 @Controller('ventas')
 @Roles(Rol.VENTAS)
 export class VentasController {

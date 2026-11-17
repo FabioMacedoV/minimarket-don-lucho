@@ -79,7 +79,9 @@ export class Categoria {
    */
   asignarId(id: number): void {
     if (this._id !== undefined) {
-      throw new ReglaNegocioError('La categoría ya tiene un identificador asignado');
+      throw new ReglaNegocioError(
+        'La categoría ya tiene un identificador asignado',
+      );
     }
     this._id = id;
   }

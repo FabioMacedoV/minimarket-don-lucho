@@ -1,6 +1,7 @@
 import { Transform } from 'class-transformer';
 import { IsBoolean, IsInt, IsOptional, IsString, Min } from 'class-validator';
 
+/** Parámetros de `GET /api/productos`. */
 export class ListarProductosQuery {
   @IsOptional()
   @IsString()

@@ -63,8 +63,12 @@ describe('ProductosService', () => {
     const servicioCategorias = {
       obtenerAsignable: async (id: number) => {
         const categoria = categorias.get(id);
-        if (!categoria) throw new ReglaNegocioError(`No existe la categoría con id ${id}`);
-        if (!categoria.activo) throw new ReglaNegocioError(`La categoría "${categoria.nombre}" está desactivada`);
+        if (!categoria)
+          throw new ReglaNegocioError(`No existe la categoría con id ${id}`);
+        if (!categoria.activo)
+          throw new ReglaNegocioError(
+            `La categoría "${categoria.nombre}" está desactivada`,
+          );
         return categoria;
       },
     } as unknown as CategoriasService;
@@ -162,9 +166,17 @@ describe('ProductosService', () => {
 
   describe('categoría', () => {
     it('crea un producto clasificado en una categoría activa', async () => {
-      const p = await crearComo({ codigo: 'COLA', nombre: 'Gaseosa', precio: 3, idCategoria: 1 });
+      const p = await crearComo({
+        codigo: 'COLA',
+        nombre: 'Gaseosa',
+        precio: 3,
+        idCategoria: 1,
+      });
       expect(p.idCategoria).toBe(1);
-      expect(p.toJSON()).toMatchObject({ idCategoria: 1, categoria: 'Bebidas' });
+      expect(p.toJSON()).toMatchObject({
+        idCategoria: 1,
+        categoria: 'Bebidas',
+      });
     });
 
     it('rechaza una categoría inexistente o desactivada sin guardar nada', async () => {
@@ -178,7 +190,11 @@ describe('ProductosService', () => {
     });
 
     it('al editar puede cambiar la categoría o quitarla con null', async () => {
-      const p = await crearComo({ codigo: 'COLA', nombre: 'Gaseosa', precio: 3 });
+      const p = await crearComo({
+        codigo: 'COLA',
+        nombre: 'Gaseosa',
+        precio: 3,
+      });
       expect(p.idCategoria).toBeNull();
       await servicio.actualizar(p.id!, { idCategoria: 1 });
       expect(p.categoriaNombre).toBe('Bebidas');

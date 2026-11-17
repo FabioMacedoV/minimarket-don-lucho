@@ -81,8 +81,8 @@ describe('Ventas (e2e)', () => {
     (await pool.query(`SELECT count(*)::int AS n FROM ${tabla}`)).rows[0]
       .n as number;
   const stockEnBd = async (id: number) =>
-    (await pool.query('SELECT stock FROM productos WHERE id = $1', [id])).rows[0]
-      .stock as number;
+    (await pool.query('SELECT stock FROM productos WHERE id = $1', [id]))
+      .rows[0].stock as number;
 
   /** Estado completo de la base, para comprobar que un caso rechazado no deja ningún rastro. */
   const fotoDeLaBase = async () => ({

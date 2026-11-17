@@ -2,6 +2,10 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { configurarApp } from './configurar-app.js';
 
+/**
+ * Punto de entrada: crea la aplicación Nest, aplica la configuración común
+ * y escucha en el puerto `PORT` (3000 por defecto) en todas las interfaces.
+ */
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
   configurarApp(app);

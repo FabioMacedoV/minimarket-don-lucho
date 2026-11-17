@@ -32,4 +32,8 @@ import { VentasModule } from './ventas/ventas.module.js';
     { provide: APP_FILTER, useClass: ReglaNegocioFilter },
   ],
 })
+/**
+ * Módulo raíz: carga la configuración (`.env`), la conexión a PostgreSQL y los
+ * módulos de negocio, y registra globalmente la validación de DTOs y el filtro de errores.
+ */
 export class AppModule {}

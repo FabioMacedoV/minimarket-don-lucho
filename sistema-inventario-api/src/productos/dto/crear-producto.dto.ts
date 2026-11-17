@@ -13,6 +13,7 @@ import {
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+/** Cuerpo de `POST /api/productos`. El stock no se envía: nace en 0. */
 export class CrearProductoDto {
   @Transform(recortar)
   @IsString({ message: 'El código debe ser texto' })

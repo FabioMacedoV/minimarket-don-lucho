@@ -21,6 +21,11 @@ export class Venta {
   private _fecha?: Date;
   private readonly _detalles: DetalleVenta[] = [];
 
+  /**
+   * Reconstruye una venta ya guardada con sus detalles.
+   * @param fila Fila de `ventas`.
+   * @param filasDetalle Filas de `detalles_ventas` de esa venta.
+   */
   static desdeFilas(fila: FilaVenta, filasDetalle: FilaDetalleVenta[]): Venta {
     const venta = new Venta();
     venta._id = fila.id;
@@ -127,6 +132,7 @@ export class Venta {
     this._fecha = fecha;
   }
 
+  /** @returns La forma pública de la venta en la API. */
   toJSON() {
     return {
       id: this._id,

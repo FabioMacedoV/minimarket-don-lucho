@@ -26,12 +26,22 @@ function derivar(
 /** Guarda contraseñas con scrypt y sal aleatoria: `scrypt$costo$sal$hash`. */
 @Injectable()
 export class HasheadorClave {
+  /**
+   * @param clave Contraseña en texto plano.
+   * @returns Hash con su sal y parámetros, listo para guardar.
+   */
   async hashear(clave: string): Promise<string> {
     const sal = randomBytes(16);
     const hash = await derivar(clave, sal, COSTO, LONGITUD_HASH);
     return `scrypt$${COSTO}$${sal.toString('hex')}$${hash.toString('hex')}`;
   }
 
+  /**
+   * Compara en tiempo constante.
+   * @param clave Contraseña ingresada.
+   * @param almacenado Hash guardado en la base.
+   * @returns `true` si coinciden.
+   */
   async verificar(clave: string, almacenado: string): Promise<boolean> {
     const [algoritmo, costo, salHex, hashHex] = almacenado.split('$');
     if (algoritmo !== 'scrypt' || !costo || !salHex || !hashHex) {

@@ -67,8 +67,8 @@ describe('Inventario (e2e)', () => {
   const entrada = (cuerpo: object) =>
     http().post('/api/inventario/entradas').send(cuerpo);
   const stockEnBd = async (id = 1) =>
-    (await pool.query('SELECT stock FROM productos WHERE id = $1', [id])).rows[0]
-      .stock as number;
+    (await pool.query('SELECT stock FROM productos WHERE id = $1', [id]))
+      .rows[0].stock as number;
   const contarMovimientos = async () =>
     (await pool.query('SELECT count(*)::int AS n FROM movimientos_inventario'))
       .rows[0].n as number;

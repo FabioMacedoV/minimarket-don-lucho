@@ -44,7 +44,13 @@ export class ProductosPagina implements OnInit {
 
   /** Nombres de las categorías presentes en el listado, para el filtro. */
   protected readonly categoriasDelListado = computed(() =>
-    [...new Set(this.productos().map((p) => p.categoria).filter((c): c is string => !!c))].sort(),
+    [
+      ...new Set(
+        this.productos()
+          .map((p) => p.categoria)
+          .filter((c): c is string => !!c),
+      ),
+    ].sort(),
   );
 
   /** La búsqueda y el filtro se aplican en pantalla: el catálogo de un minimarket es pequeño. */
@@ -55,7 +61,8 @@ export class ProductosPagina implements OnInit {
       const coincideTexto =
         !texto || p.codigo.toLowerCase().includes(texto) || p.nombre.toLowerCase().includes(texto);
       const coincideCategoria =
-        categoria === '' || (categoria === 'sin' ? p.categoria === null : p.categoria === categoria);
+        categoria === '' ||
+        (categoria === 'sin' ? p.categoria === null : p.categoria === categoria);
       return coincideTexto && coincideCategoria;
     });
   });
@@ -111,7 +118,13 @@ export class ProductosPagina implements OnInit {
     this.editando.set(null);
     this.errorFormulario.set(null);
     this.mensaje.set(null);
-    this.formulario.reset({ codigo: '', nombre: '', precio: null, stockMinimo: 0, idCategoria: '' });
+    this.formulario.reset({
+      codigo: '',
+      nombre: '',
+      precio: null,
+      stockMinimo: 0,
+      idCategoria: '',
+    });
     this.cargarCategoriasAsignables();
     this.formulario.controls.codigo.enable();
     this.formularioAbierto.set(true);
@@ -145,8 +158,13 @@ export class ProductosPagina implements OnInit {
       this.formulario.markAllAsTouched();
       return;
     }
-    const { codigo, nombre, precio, stockMinimo, idCategoria: categoriaElegida } =
-      this.formulario.getRawValue();
+    const {
+      codigo,
+      nombre,
+      precio,
+      stockMinimo,
+      idCategoria: categoriaElegida,
+    } = this.formulario.getRawValue();
     const idCategoria = categoriaElegida === '' ? null : Number(categoriaElegida);
     const editado = this.editando();
     this.guardando.set(true);

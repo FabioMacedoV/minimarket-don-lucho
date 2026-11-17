@@ -9,6 +9,7 @@ import {
   type FiltroProductos,
 } from './productos.repository.js';
 
+/** Reglas de negocio del catálogo de productos. */
 @Injectable()
 export class ProductosService {
   constructor(
@@ -16,6 +17,13 @@ export class ProductosService {
     private readonly categorias: CategoriasService,
   ) {}
 
+  /**
+   * Registra un producto con stock 0 (el stock entra con movimientos de inventario).
+   * @param dto Datos validados.
+   * @param idUsuario Usuario de la sesión (auditoría).
+   * @returns El producto creado.
+   * @throws {ReglaNegocioError} Si el código existe o la categoría no es asignable.
+   */
   async crear(dto: CrearProductoDto, idUsuario: number): Promise<Producto> {
     const producto = new Producto({
       codigo: dto.codigo,
@@ -34,14 +42,17 @@ export class ProductosService {
     return this.repositorio.crear(producto, idUsuario);
   }
 
+  /** @returns Productos según el filtro. */
   listar(filtro: FiltroProductos = {}): Promise<Producto[]> {
     return this.repositorio.listar(filtro);
   }
 
+  /** @returns Productos activos con stock igual o inferior al mínimo. */
   listarStockBajo(): Promise<Producto[]> {
     return this.repositorio.listarStockBajo();
   }
 
+  /** @throws {NotFoundException} Si no existe. */
   async obtener(id: number): Promise<Producto> {
     const producto = await this.repositorio.buscarPorId(id);
     if (!producto) {
@@ -50,6 +61,11 @@ export class ProductosService {
     return producto;
   }
 
+  /**
+   * Edita nombre, precio, stock mínimo y categoría (nunca código ni stock).
+   * @throws {NotFoundException} Si no existe.
+   * @throws {ReglaNegocioError} Si algún dato no es válido.
+   */
   async actualizar(id: number, dto: ActualizarProductoDto): Promise<Producto> {
     const producto = await this.obtener(id);
     if (dto.nombre !== undefined) producto.cambiarNombre(dto.nombre);
@@ -80,6 +96,7 @@ export class ProductosService {
     return producto;
   }
 
+  /** Vuelve a ofrecer el producto en ventas y entradas. */
   async activar(id: number): Promise<Producto> {
     const producto = await this.obtener(id);
     producto.activar();

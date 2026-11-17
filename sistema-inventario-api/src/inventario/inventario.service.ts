@@ -13,11 +13,13 @@ import {
 } from './inventario.repository.js';
 import { MovimientoInventario } from './movimiento-inventario.js';
 
+/** Resultado de registrar una entrada: el movimiento y el producto con su stock nuevo. */
 export interface ResultadoEntrada {
   movimiento: MovimientoInventario;
   producto: Producto;
 }
 
+/** Reglas de negocio del inventario: entradas de mercadería e historial. */
 @Injectable()
 export class InventarioService {
   constructor(
@@ -63,6 +65,10 @@ export class InventarioService {
     });
   }
 
+  /**
+   * @param filtro Producto, tipo y rango de fechas (días de Lima).
+   * @throws {ReglaNegocioError} Si el rango de fechas es incoherente.
+   */
   async listarMovimientos(
     filtro: FiltroMovimientos = {},
   ): Promise<MovimientoInventario[]> {

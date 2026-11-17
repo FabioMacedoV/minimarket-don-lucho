@@ -71,7 +71,10 @@ export class CategoriasService {
    * @throws {NotFoundException} Si no existe.
    * @throws {ReglaNegocioError} Si el nombre nuevo ya existe.
    */
-  async actualizar(id: number, dto: ActualizarCategoriaDto): Promise<Categoria> {
+  async actualizar(
+    id: number,
+    dto: ActualizarCategoriaDto,
+  ): Promise<Categoria> {
     const categoria = await this.obtener(id);
     if (dto.nombre !== undefined) {
       // Primero se valida contra las demás y recién después se modifica la entidad.
@@ -103,7 +106,9 @@ export class CategoriasService {
   private async exigirNombreLibre(nombre: string, idPropio?: number) {
     const existente = await this.repositorio.buscarPorNombre(nombre);
     if (existente && existente.id !== idPropio) {
-      throw new ReglaNegocioError(`Ya existe la categoría "${existente.nombre}"`);
+      throw new ReglaNegocioError(
+        `Ya existe la categoría "${existente.nombre}"`,
+      );
     }
   }
 }

@@ -1,8 +1,10 @@
 import { ReglaNegocioError } from '../common/regla-negocio.error.js';
 
+/** Tipos de movimiento permitidos (coinciden con el CHECK de la tabla). */
 export const TIPOS_MOVIMIENTO = ['ENTRADA', 'SALIDA'] as const;
 export type TipoMovimiento = (typeof TIPOS_MOVIMIENTO)[number];
 
+/** Datos para construir un movimiento. */
 export interface DatosMovimiento {
   id?: number;
   productoId: number;
@@ -41,6 +43,10 @@ export class MovimientoInventario {
   private readonly _productoCodigo?: string;
   private readonly _productoNombre?: string;
 
+  /**
+   * @throws {ReglaNegocioError} Si el tipo, producto o cantidad no son válidos, o si
+   * una ENTRADA trae venta / una SALIDA no la trae.
+   */
   constructor(datos: DatosMovimiento) {
     if (!TIPOS_MOVIMIENTO.includes(datos.tipo)) {
       throw new ReglaNegocioError(
@@ -77,10 +83,12 @@ export class MovimientoInventario {
     this._productoNombre = datos.productoNombre;
   }
 
+  /** Crea una ENTRADA de mercadería (sin venta). */
   static entrada(productoId: number, cantidad: number): MovimientoInventario {
     return new MovimientoInventario({ productoId, tipo: 'ENTRADA', cantidad });
   }
 
+  /** Crea una SALIDA ligada a la venta que la origina. */
   static salida(
     productoId: number,
     cantidad: number,
@@ -94,6 +102,7 @@ export class MovimientoInventario {
     });
   }
 
+  /** Reconstruye el movimiento desde una fila de `movimientos_inventario`. */
   static desdeFila(fila: FilaMovimiento): MovimientoInventario {
     return new MovimientoInventario({
       id: fila.id,
@@ -153,6 +162,7 @@ export class MovimientoInventario {
     this._fecha = fecha;
   }
 
+  /** @returns La forma pública del movimiento en la API. */
   toJSON() {
     return {
       id: this._id,

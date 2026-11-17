@@ -14,10 +14,12 @@ import {
   type ResumenVentas,
 } from './ventas.repository.js';
 
+/** Respuesta del listado: ventas más el resumen del filtro. */
 export interface ListadoVentas extends ResumenVentas {
   ventas: Venta[];
 }
 
+/** Reglas de negocio de las ventas. */
 @Injectable()
 export class VentasService {
   constructor(
@@ -70,6 +72,7 @@ export class VentasService {
     });
   }
 
+  /** @throws {NotFoundException} Si la venta no existe. */
   async obtener(id: number): Promise<Venta> {
     const venta = await this.repositorio.buscarPorId(id);
     if (!venta) {
@@ -78,6 +81,7 @@ export class VentasService {
     return venta;
   }
 
+  /** @throws {ReglaNegocioError} Si el rango de fechas es incoherente. */
   async listar(filtro: FiltroVentas = {}): Promise<ListadoVentas> {
     validarRangoFechas(filtro);
     const [ventas, resumen] = await Promise.all([

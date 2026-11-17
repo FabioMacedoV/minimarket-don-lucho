@@ -28,7 +28,9 @@ class RepositorioEnMemoria {
   }
 
   async listar(incluirInactivas = false) {
-    return [...this.categorias.values()].filter((c) => incluirInactivas || c.activo);
+    return [...this.categorias.values()].filter(
+      (c) => incluirInactivas || c.activo,
+    );
   }
 
   async actualizar() {}
@@ -41,29 +43,36 @@ describe('CategoriasService', () => {
 
   beforeEach(() => {
     repositorio = new RepositorioEnMemoria();
-    servicio = new CategoriasService(repositorio as unknown as CategoriasRepository);
+    servicio = new CategoriasService(
+      repositorio as unknown as CategoriasRepository,
+    );
   });
 
   it('crea una categoría y le asigna id', async () => {
-    const c = await servicio.crear({ nombre: 'Bebidas', descripcion: 'Gaseosas y aguas' }, ID_OPERADOR);
+    const c = await servicio.crear(
+      { nombre: 'Bebidas', descripcion: 'Gaseosas y aguas' },
+      ID_OPERADOR,
+    );
     expect(c.id).toBe(1);
     expect(c.descripcion).toBe('Gaseosas y aguas');
   });
 
   it('no permite nombres repetidos aunque cambien mayúsculas', async () => {
     await servicio.crear({ nombre: 'Bebidas' }, ID_OPERADOR);
-    await expect(servicio.crear({ nombre: 'BEBIDAS' }, ID_OPERADOR)).rejects.toThrow(
-      ReglaNegocioError,
-    );
+    await expect(
+      servicio.crear({ nombre: 'BEBIDAS' }, ID_OPERADOR),
+    ).rejects.toThrow(ReglaNegocioError);
   });
 
   it('al renombrar, valida duplicados contra las demás pero no contra sí misma', async () => {
     const a = await servicio.crear({ nombre: 'Abarrotes' }, ID_OPERADOR);
     await servicio.crear({ nombre: 'Limpieza' }, ID_OPERADOR);
-    await expect(servicio.actualizar(a.id!, { nombre: 'limpieza' })).rejects.toThrow(
-      /Ya existe/,
-    );
-    const renombrada = await servicio.actualizar(a.id!, { nombre: 'ABARROTES' });
+    await expect(
+      servicio.actualizar(a.id!, { nombre: 'limpieza' }),
+    ).rejects.toThrow(/Ya existe/);
+    const renombrada = await servicio.actualizar(a.id!, {
+      nombre: 'ABARROTES',
+    });
     expect(renombrada.nombre).toBe('ABARROTES');
   });
 
@@ -72,13 +81,17 @@ describe('CategoriasService', () => {
     await servicio.desactivar(c.id!);
     expect(await servicio.listar()).toHaveLength(0);
     expect(await servicio.listar(true)).toHaveLength(1);
-    await expect(servicio.obtenerAsignable(c.id!)).rejects.toThrow(/desactivada/);
+    await expect(servicio.obtenerAsignable(c.id!)).rejects.toThrow(
+      /desactivada/,
+    );
     await servicio.activar(c.id!);
     expect((await servicio.obtenerAsignable(c.id!)).nombre).toBe('Temporada');
   });
 
   it('obtener lanza NotFound y obtenerAsignable un error de negocio si no existe', async () => {
     await expect(servicio.obtener(9)).rejects.toThrow(NotFoundException);
-    await expect(servicio.obtenerAsignable(9)).rejects.toThrow(ReglaNegocioError);
+    await expect(servicio.obtenerAsignable(9)).rejects.toThrow(
+      ReglaNegocioError,
+    );
   });
 });

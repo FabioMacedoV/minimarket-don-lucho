@@ -1,6 +1,7 @@
 import { aCentimos, deCentimos } from '../common/dinero.js';
 import { ReglaNegocioError } from '../common/regla-negocio.error.js';
 
+/** Datos para construir una línea de venta. */
 export interface DatosDetalleVenta {
   id?: number;
   productoId: number;
@@ -32,6 +33,7 @@ export class DetalleVenta {
   private readonly _productoCodigo?: string;
   private readonly _productoNombre?: string;
 
+  /** @throws {ReglaNegocioError} Si el producto, la cantidad o el precio no son válidos. */
   constructor(datos: DatosDetalleVenta) {
     if (!Number.isInteger(datos.productoId) || datos.productoId <= 0) {
       throw new ReglaNegocioError('El detalle debe indicar un producto válido');
@@ -52,6 +54,7 @@ export class DetalleVenta {
     this._productoNombre = datos.productoNombre;
   }
 
+  /** Reconstruye el detalle desde una fila de `detalles_ventas`. */
   static desdeFila(fila: FilaDetalleVenta): DetalleVenta {
     return new DetalleVenta({
       id: fila.id,
@@ -79,6 +82,7 @@ export class DetalleVenta {
     return deCentimos(this._precioVendidoCentimos);
   }
 
+  /** Cantidad × precio vendido, en céntimos enteros. */
   get subtotalCentimos(): number {
     return this._cantidad * this._precioVendidoCentimos;
   }
@@ -87,6 +91,7 @@ export class DetalleVenta {
     return deCentimos(this.subtotalCentimos);
   }
 
+  /** @returns La forma pública del detalle en la API. */
   toJSON() {
     return {
       id: this._id,

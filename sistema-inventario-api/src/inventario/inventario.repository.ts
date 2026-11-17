@@ -9,6 +9,7 @@ import {
   type TipoMovimiento,
 } from './movimiento-inventario.js';
 
+/** Filtros del historial de movimientos. */
 export interface FiltroMovimientos {
   productoId?: number;
   tipo?: TipoMovimiento;
@@ -21,10 +22,17 @@ export interface FiltroMovimientos {
 
 export const LIMITE_MOVIMIENTOS_POR_DEFECTO = 100;
 
+/** Capa de persistencia de `movimientos_inventario`. */
 @Injectable()
 export class InventarioRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
+  /**
+   * Inserta el movimiento y confirma su id y fecha.
+   * @param movimiento Movimiento validado.
+   * @param idUsuario Usuario que lo registra (auditoría).
+   * @param db Debe ser el cliente de la transacción de la venta o entrada.
+   */
   async registrar(
     movimiento: MovimientoInventario,
     idUsuario: number,

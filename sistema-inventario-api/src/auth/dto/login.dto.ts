@@ -1,5 +1,6 @@
 import { IsNotEmpty, IsString, MaxLength } from 'class-validator';
 
+/** Cuerpo de `POST /api/auth/login`. */
 export class LoginDto {
   @IsString({ message: 'El usuario debe ser texto' })
   @IsNotEmpty({ message: 'El usuario es obligatorio' })

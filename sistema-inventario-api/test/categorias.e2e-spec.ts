@@ -16,7 +16,9 @@ describe('Categorías (e2e)', () => {
   const como = (token: string) => conSesion(app.getHttpServer(), token);
 
   beforeAll(async () => {
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] }).compile();
+    const moduleRef = await Test.createTestingModule({
+      imports: [AppModule],
+    }).compile();
     app = moduleRef.createNestApplication();
     configurarApp(app);
     await app.init();
@@ -40,14 +42,25 @@ describe('Categorías (e2e)', () => {
     await app?.close();
   });
 
-  const crearCategoria = (cuerpo: object) => como(admin).post('/api/categorias').send(cuerpo);
+  const crearCategoria = (cuerpo: object) =>
+    como(admin).post('/api/categorias').send(cuerpo);
 
   it('crea, lista y guarda quién la registró', async () => {
-    const res = await crearCategoria({ nombre: ' Bebidas ', descripcion: 'Aguas y gaseosas' }).expect(201);
-    expect(res.body).toEqual({ id: 1, nombre: 'Bebidas', descripcion: 'Aguas y gaseosas', activo: true });
+    const res = await crearCategoria({
+      nombre: ' Bebidas ',
+      descripcion: 'Aguas y gaseosas',
+    }).expect(201);
+    expect(res.body).toEqual({
+      id: 1,
+      nombre: 'Bebidas',
+      descripcion: 'Aguas y gaseosas',
+      activo: true,
+    });
 
     const lista = await como(ventas).get('/api/categorias').expect(200);
-    expect(lista.body.map((c: { nombre: string }) => c.nombre)).toEqual(['Bebidas']);
+    expect(lista.body.map((c: { nombre: string }) => c.nombre)).toEqual([
+      'Bebidas',
+    ]);
 
     const { rows } = await pool.query(
       `SELECT u.nombre_usuario FROM categorias c JOIN usuarios u ON u.id = c.id_usuario`,
@@ -63,9 +76,15 @@ describe('Categorías (e2e)', () => {
   });
 
   it('el rol VENTAS puede consultar pero no modificar', async () => {
-    await como(ventas).post('/api/categorias').send({ nombre: 'Nueva' }).expect(403);
+    await como(ventas)
+      .post('/api/categorias')
+      .send({ nombre: 'Nueva' })
+      .expect(403);
     await crearCategoria({ nombre: 'Bebidas' }).expect(201);
-    await como(ventas).patch('/api/categorias/1').send({ nombre: 'Otra' }).expect(403);
+    await como(ventas)
+      .patch('/api/categorias/1')
+      .send({ nombre: 'Otra' })
+      .expect(403);
   });
 
   it('edita y desactiva; una categoría desactivada no se asigna a productos', async () => {
@@ -74,12 +93,21 @@ describe('Categorías (e2e)', () => {
       .patch('/api/categorias/1')
       .send({ nombre: 'Bebidas y jugos', descripcion: null })
       .expect(200);
-    expect(editada.body).toMatchObject({ nombre: 'Bebidas y jugos', descripcion: null });
+    expect(editada.body).toMatchObject({
+      nombre: 'Bebidas y jugos',
+      descripcion: null,
+    });
 
     await como(admin).patch('/api/categorias/1/desactivar').expect(200);
-    expect((await como(admin).get('/api/categorias').expect(200)).body).toHaveLength(0);
     expect(
-      (await como(admin).get('/api/categorias?incluirInactivas=true').expect(200)).body,
+      (await como(admin).get('/api/categorias').expect(200)).body,
+    ).toHaveLength(0);
+    expect(
+      (
+        await como(admin)
+          .get('/api/categorias?incluirInactivas=true')
+          .expect(200)
+      ).body,
     ).toHaveLength(1);
 
     const res = await como(admin)
@@ -101,21 +129,37 @@ describe('Categorías (e2e)', () => {
       .post('/api/productos')
       .send({ codigo: 'LEJIA', nombre: 'Lejía', precio: 4, idCategoria: 2 })
       .expect(201);
-    await como(admin).post('/api/productos').send({ codigo: 'SUELTO', nombre: 'Sin categoría', precio: 1 }).expect(201);
+    await como(admin)
+      .post('/api/productos')
+      .send({ codigo: 'SUELTO', nombre: 'Sin categoría', precio: 1 })
+      .expect(201);
 
-    const bebidas = await como(admin).get('/api/productos?idCategoria=1').expect(200);
-    expect(bebidas.body.map((p: { codigo: string }) => p.codigo)).toEqual(['COLA']);
+    const bebidas = await como(admin)
+      .get('/api/productos?idCategoria=1')
+      .expect(200);
+    expect(bebidas.body.map((p: { codigo: string }) => p.codigo)).toEqual([
+      'COLA',
+    ]);
 
     // Quitar la categoría con null
     const sinCategoria = await como(admin)
       .patch(`/api/productos/${cola.body.id}`)
       .send({ idCategoria: null })
       .expect(200);
-    expect(sinCategoria.body).toMatchObject({ idCategoria: null, categoria: null });
+    expect(sinCategoria.body).toMatchObject({
+      idCategoria: null,
+      categoria: null,
+    });
 
     // El producto con categoría se puede vender (FOR UPDATE OF p con LEFT JOIN)
-    await como(admin).post('/api/inventario/entradas').send({ productoId: 2, cantidad: 5 }).expect(201);
-    await como(admin).post('/api/ventas').send({ items: [{ productoId: 2, cantidad: 1 }] }).expect(201);
+    await como(admin)
+      .post('/api/inventario/entradas')
+      .send({ productoId: 2, cantidad: 5 })
+      .expect(201);
+    await como(admin)
+      .post('/api/ventas')
+      .send({ items: [{ productoId: 2, cantidad: 1 }] })
+      .expect(201);
   });
 
   it('GET /api/categorias/:id devuelve 404 si no existe', async () => {

@@ -14,6 +14,7 @@ import { Rol } from './rol.js';
 import type { Usuario } from './usuario.js';
 import { UsuariosService } from './usuarios.service.js';
 
+/** Gestión de cuentas (`/api/usuarios`), solo para el administrador. */
 @Controller('usuarios')
 @Roles(Rol.ADMINISTRADOR)
 export class UsuariosController {

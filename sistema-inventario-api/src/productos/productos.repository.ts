@@ -12,16 +12,25 @@ const SELECT_PRODUCTOS = `SELECT p.id, p.codigo, p.nombre, p.precio, p.stock, p.
                           LEFT JOIN categorias c ON c.id = p.id_categoria`;
 const CODIGO_VIOLACION_UNICA = '23505';
 
+/** Filtros del listado de productos. */
 export interface FiltroProductos {
   busqueda?: string;
   incluirInactivos?: boolean;
   idCategoria?: number;
 }
 
+/** Capa de persistencia de `productos`: solo SQL parametrizado ($1, $2…), sin reglas de negocio. */
 @Injectable()
 export class ProductosRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
+  /**
+   * Inserta el producto y le asigna el id generado.
+   * @param producto Entidad validada.
+   * @param idUsuario Usuario que lo registra (auditoría).
+   * @param db Pool o cliente de transacción.
+   * @throws {ReglaNegocioError} Si el código ya existe.
+   */
   async crear(
     producto: Producto,
     idUsuario: number,
@@ -54,6 +63,7 @@ export class ProductosRepository {
     }
   }
 
+  /** @returns El producto (con su categoría) o `null`. */
   async buscarPorId(
     id: number,
     db: Consultable = this.pool,
@@ -89,6 +99,7 @@ export class ProductosRepository {
     ]);
   }
 
+  /** @returns El producto con ese código o `null`. */
   async buscarPorCodigo(
     codigo: string,
     db: Consultable = this.pool,
@@ -100,6 +111,10 @@ export class ProductosRepository {
     return rows[0] ? Producto.desdeFila(rows[0]) : null;
   }
 
+  /**
+   * @param filtro Búsqueda por texto, inactivos y categoría.
+   * @returns Productos ordenados por nombre.
+   */
   async listar(
     filtro: FiltroProductos = {},
     db: Consultable = this.pool,

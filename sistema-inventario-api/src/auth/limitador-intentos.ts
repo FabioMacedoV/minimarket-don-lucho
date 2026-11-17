@@ -10,10 +10,12 @@ export class LimitadorIntentos {
     private readonly ahora: () => number = Date.now,
   ) {}
 
+  /** @returns `true` si la clave alcanzó el máximo de fallos dentro de la ventana. */
   estaBloqueado(clave: string): boolean {
     return this.recientes(clave).length >= this.maximoIntentos;
   }
 
+  /** Anota un intento fallido (y purga claves antiguas si hay demasiadas en memoria). */
   registrarFallo(clave: string): void {
     if (this.fallos.size >= LIMITE_DE_CLAVES) {
       this.limpiar();
@@ -21,6 +23,7 @@ export class LimitadorIntentos {
     this.fallos.set(clave, [...this.recientes(clave), this.ahora()]);
   }
 
+  /** Olvida los fallos de la clave tras un inicio de sesión correcto. */
   reiniciar(clave: string): void {
     this.fallos.delete(clave);
   }
