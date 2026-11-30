@@ -9,6 +9,10 @@ import { AuthService } from './auth.service.js';
 
 const SECRETO_LONGITUD_MINIMA = 32;
 
+/**
+ * Configura JWT (exige `JWT_SECRET` de al menos 32 caracteres; la API no arranca sin él)
+ * y registra `AccesoGuard` como guard global: toda ruta exige sesión salvo `@Publico()`.
+ */
 @Module({
   imports: [
     UsuariosModule,
@@ -34,8 +38,4 @@ const SECRETO_LONGITUD_MINIMA = 32;
   controllers: [AuthController],
   providers: [AuthService, { provide: APP_GUARD, useClass: AccesoGuard }],
 })
-/**
- * Configura JWT (exige `JWT_SECRET` de al menos 32 caracteres; la API no arranca sin él)
- * y registra `AccesoGuard` como guard global: toda ruta exige sesión salvo `@Publico()`.
- */
 export class AuthModule {}

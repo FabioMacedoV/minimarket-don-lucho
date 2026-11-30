@@ -1,59 +1,47 @@
 import { Injectable } from '@nestjs/common';
-import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
+import argon2 from 'argon2';
 
-const COSTO = 16384;
-const BLOQUE = 8;
-const PARALELISMO = 1;
-const LONGITUD_HASH = 64;
+/**
+ * Parámetros de Argon2id: el mínimo recomendado por OWASP (19 MiB de memoria,
+ * 2 iteraciones, 1 hilo). Quedan guardados dentro de cada hash, así que subirlos
+ * en el futuro no invalida las contraseñas ya registradas.
+ */
+const OPCIONES_ARGON2 = {
+  type: argon2.argon2id,
+  memoryCost: 19_456,
+  timeCost: 2,
+  parallelism: 1,
+} as const;
 
-function derivar(
-  clave: string,
-  sal: Buffer,
-  costo: number,
-  longitud: number,
-): Promise<Buffer> {
-  return new Promise((resolver, rechazar) => {
-    scrypt(
-      clave,
-      sal,
-      longitud,
-      { N: costo, r: BLOQUE, p: PARALELISMO },
-      (error, llave) => (error ? rechazar(error) : resolver(llave)),
-    );
-  });
-}
-
-/** Guarda contraseñas con scrypt y sal aleatoria: `scrypt$costo$sal$hash`. */
+/**
+ * Guarda y comprueba contraseñas con Argon2id (sección 4 de la guía de codificación).
+ * El hash incluye algoritmo, parámetros y sal aleatoria:
+ * `$argon2id$v=19$m=19456,t=2,p=1$<sal>$<hash>`. La contraseña nunca se guarda.
+ */
 @Injectable()
 export class HasheadorClave {
   /**
    * @param clave Contraseña en texto plano.
    * @returns Hash con su sal y parámetros, listo para guardar.
    */
-  async hashear(clave: string): Promise<string> {
-    const sal = randomBytes(16);
-    const hash = await derivar(clave, sal, COSTO, LONGITUD_HASH);
-    return `scrypt$${COSTO}$${sal.toString('hex')}$${hash.toString('hex')}`;
+  hashear(clave: string): Promise<string> {
+    return argon2.hash(clave, OPCIONES_ARGON2);
   }
 
   /**
    * Compara en tiempo constante.
    * @param clave Contraseña ingresada.
    * @param almacenado Hash guardado en la base.
-   * @returns `true` si coinciden.
+   * @returns `true` si coinciden; un hash mal formado cuenta como clave incorrecta.
    */
   async verificar(clave: string, almacenado: string): Promise<boolean> {
-    const [algoritmo, costo, salHex, hashHex] = almacenado.split('$');
-    if (algoritmo !== 'scrypt' || !costo || !salHex || !hashHex) {
+    if (!almacenado?.startsWith('$argon2')) {
       return false;
     }
-    const esperado = Buffer.from(hashHex, 'hex');
-    const obtenido = await derivar(
-      clave,
-      Buffer.from(salHex, 'hex'),
-      Number(costo),
-      esperado.length,
-    );
-    return timingSafeEqual(obtenido, esperado);
+    try {
+      return await argon2.verify(almacenado, clave);
+    } catch {
+      return false;
+    }
   }
 }

@@ -58,7 +58,7 @@ describe('Autenticación y permisos (e2e)', () => {
         rol: 'VENTAS',
         activo: true,
       });
-      expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|scrypt/i);
+      expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|argon/i);
 
       const carga = JSON.parse(
         Buffer.from(res.body.token.split('.')[1], 'base64url').toString(),
@@ -205,7 +205,7 @@ describe('Autenticación y permisos (e2e)', () => {
         nombreUsuario: 'cajera1',
         rol: 'VENTAS',
       });
-      expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|scrypt/i);
+      expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|argon/i);
 
       const { rows } = await pool.query(
         "SELECT clave_hash FROM usuarios WHERE nombre_usuario = 'cajera1'",
@@ -235,7 +235,7 @@ describe('Autenticación y permisos (e2e)', () => {
     it('lista usuarios sin datos secretos', async () => {
       const res = await como(admin).get('/api/usuarios').expect(200);
       expect(res.body.length).toBeGreaterThanOrEqual(3);
-      expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|scrypt/i);
+      expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|argon/i);
     });
 
     it('al desactivar una cuenta, su sesión abierta y su inicio de sesión dejan de funcionar', async () => {

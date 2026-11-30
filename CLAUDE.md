@@ -5,7 +5,7 @@ Monorepo informal (sin git en la raíz; cada proyecto tiene su propio repositori
 - `sistema-inventario-api/` — Backend NestJS 12 + PostgreSQL (`pg` directo, sin ORM).
 - `sistema-inventario-web/` — Frontend Angular 22 (standalone, signals, SSR) + Tailwind 4.
 
-Negocio: **Minimarket Don Lucho** (antes "Bodega"). Repositorio único (monorepo git en la raíz, ramas `main`/`develop`/`feature/*`, commits semánticos). Implementado y probado: productos, **categorías**, inventario, ventas, login con roles. Pendiente: seguridad (Argon2id, helmet), JSDoc completo, despliegue gratuito (Neon + Render). Actualizar este archivo cuando se definan nuevas convenciones.
+Negocio: **Minimarket Don Lucho** (antes "Bodega"). Repositorio único (monorepo git en la raíz, ramas `main`/`develop`/`feature/*`, commits semánticos). Implementado y probado: productos, **categorías**, inventario, ventas, login con roles. Pendiente: despliegue gratuito (Neon + Render). Actualizar este archivo cuando se definan nuevas convenciones.
 
 ## Idioma y nomenclatura
 
@@ -69,7 +69,7 @@ Módulo por feature: `categorias/`, `productos/`, `inventario/`, `ventas/`, cada
 
 ### Autenticación y roles
 - Tabla `usuarios` (`nombre_usuario` único, `rol`, `clave_hash`, `estado`, `id_usuario` = admin que la creó, NULL para el primero). Roles: `ADMINISTRADOR`, `VENTAS`, `INVENTARIO` (`usuarios/rol.ts`).
-- `Usuario` (entidad POO, `usuarios/usuario.ts`): valida en el constructor, `puedeAccederA(roles)` (el administrador accede a todo), `toJSON()` **nunca** expone el hash. Contraseñas con `scrypt` (`HasheadorClave`, sin dependencias nuevas); 8–128 caracteres.
+- `Usuario` (entidad POO, `usuarios/usuario.ts`): valida en el constructor, `puedeAccederA(roles)` (el administrador accede a todo), `toJSON()` **nunca** expone el hash. Contraseñas con **Argon2id** (`HasheadorClave`, paquete `argon2`, parámetros OWASP m=19456 t=2 p=1); 8–128 caracteres. Cabeceras de seguridad con `helmet` en `configurarApp`.
 - `AccesoGuard` es **global** (`APP_GUARD` en `AuthModule`): toda ruta exige token JWT (`Authorization: Bearer`), salvo las marcadas `@Publico()`. `@Roles(Rol.X)` restringe por rol (en método o clase); sin `@Roles`, basta con tener sesión. El guard consulta al usuario en la BD en cada petición: una cuenta desactivada pierde acceso al instante. El token solo lleva `sub` (id).
 - Permisos: **categorías** y **productos** GET → cualquier sesión, escritura → INVENTARIO; **inventario** → INVENTARIO; **ventas** → VENTAS; **usuarios** → solo ADMINISTRADOR. Toda ruta nueva debe decidir su rol.
 - `POST /api/auth/login` `{ usuario, clave }` → `{ token, usuario }` (mismo mensaje para usuario inexistente, clave mala o cuenta inactiva; 5 fallos por usuario → 429 durante 15 min, en memoria). `GET /api/auth/yo`. Gestión (solo admin): `POST/GET /api/usuarios`, `PATCH /api/usuarios/:id/desactivar|activar|clave`; nadie puede desactivar su propia cuenta.

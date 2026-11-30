@@ -1,7 +1,59 @@
-<div class="mx-auto mt-8 max-w-sm">
-  <section class="tarjeta" aria-labelledby="titulo-login">
+<div
+  class="grid w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl shadow-marca-950/30 md:grid-cols-2"
+>
+  <!-- Panel de marca -->
+  <div
+    class="relative hidden flex-col justify-between bg-linear-to-br from-marca-950 via-marca-800 to-marca-600 p-10 text-white md:flex"
+  >
+    <div>
+      <img src="logo.svg" alt="" class="size-14 rounded-2xl ring-1 ring-white/30" />
+      <h2 class="mt-6 text-2xl font-semibold leading-tight">Minimarket Don Lucho</h2>
+      <p class="mt-2 text-sm text-marca-100/80">
+        Sistema interno de ventas y control de inventario.
+      </p>
+      <div class="mt-6 flex flex-wrap gap-2" aria-hidden="true">
+        <span class="etiqueta-gondola">Abarrotes</span>
+        <span class="etiqueta-gondola">Bebidas</span>
+        <span class="etiqueta-gondola">Lácteos</span>
+        <span class="etiqueta-gondola">Limpieza</span>
+      </div>
+    </div>
+    <ul class="mt-10 space-y-3 text-sm text-marca-50/90">
+      <li class="flex items-center gap-2">
+        <span class="size-1.5 rounded-full bg-marca-300"></span>Ventas con descuento automático de
+        stock
+      </li>
+      <li class="flex items-center gap-2">
+        <span class="size-1.5 rounded-full bg-marca-300"></span>Alertas de productos por reponer
+      </li>
+      <li class="flex items-center gap-2">
+        <span class="size-1.5 rounded-full bg-marca-300"></span>Acceso por roles: ventas, inventario
+        y administración
+      </li>
+    </ul>
+  </div>
+
+  <!-- Formulario -->
+  <section class="p-8 sm:p-10" aria-labelledby="titulo-login">
     <h1 id="titulo-login" class="titulo-pagina">Iniciar sesión</h1>
     <p class="mt-1 text-sm text-slate-500">Ingresa con tu usuario y contraseña.</p>
+    <p
+      class="mt-3 inline-flex items-center gap-2 rounded-md bg-marca-50 px-2.5 py-1 text-xs text-marca-700 ring-1 ring-marca-200"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        class="size-3.5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        stroke-linecap="round"
+        stroke-linejoin="round"
+        aria-hidden="true"
+      >
+        <path d="M7 11V7a5 5 0 0 1 10 0v4M5 11h14v10H5z" />
+      </svg>
+      Acceso solo para personal autorizado
+    </p>
 
     @if (sesionExpirada) {
       <p class="aviso-info mt-4" role="status" data-testid="sesion-expirada">
@@ -9,7 +61,7 @@
       </p>
     }
 
-    <form [formGroup]="formulario" (ngSubmit)="entrar()" class="mt-4 grid gap-4">
+    <form [formGroup]="formulario" (ngSubmit)="entrar()" class="mt-6 grid gap-4">
       <div>
         <label for="usuario" class="etiqueta-campo">Usuario</label>
         <input
@@ -20,6 +72,7 @@
           autocomplete="username"
           autocapitalize="none"
           maxlength="30"
+          placeholder="tu.usuario"
         />
         @if (invalidoYTocado('usuario')) {
           <p class="error-campo">Ingresa tu usuario.</p>
@@ -45,7 +98,7 @@
         <p class="aviso-error" role="alert" data-testid="error-login">{{ mensaje }}</p>
       }
 
-      <button type="submit" class="btn-primario" [disabled]="entrando()">
+      <button type="submit" class="btn-primario mt-2 w-full py-2.5" [disabled]="entrando()">
         {{ entrando() ? 'Ingresando…' : 'Ingresar' }}
       </button>
     </form>

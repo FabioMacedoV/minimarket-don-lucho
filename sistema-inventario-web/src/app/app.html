@@ -1,33 +1,118 @@
-<header class="border-b border-slate-200 bg-white">
-  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-3">
-    <a routerLink="/inicio" class="text-lg font-semibold text-indigo-700">Minimarket Don Lucho</a>
+@if (usuario(); as persona) {
+  <div class="min-h-screen lg:pl-64">
+    <!-- Fondo oscuro detrás del menú en pantallas chicas -->
+    @if (menuAbierto()) {
+      <div
+        class="fixed inset-0 z-30 bg-slate-900/40 lg:hidden"
+        aria-hidden="true"
+        (click)="menuAbierto.set(false)"
+      ></div>
+    }
 
-    @if (usuario(); as persona) {
-      <nav aria-label="Principal" class="flex flex-wrap gap-1 text-sm">
-        @for (enlace of enlaces(); track enlace.ruta) {
-          <a
-            [routerLink]="enlace.ruta"
-            routerLinkActive="bg-indigo-50 text-indigo-700"
-            [routerLinkActiveOptions]="{ exact: true }"
-            class="rounded-lg px-3 py-1.5 font-medium text-slate-600 hover:bg-slate-100"
-            >{{ enlace.texto }}</a
-          >
+    <aside class="barra-lateral" [class.-translate-x-full]="!menuAbierto()">
+      <header class="flex items-center gap-3 border-b border-white/10 px-5 py-4">
+        <img src="logo.svg" alt="" class="size-10 rounded-xl" />
+        <div class="leading-tight">
+          <p class="text-sm font-semibold text-white">Minimarket Don Lucho</p>
+          <p class="text-xs text-marca-300/80">Sistema interno</p>
+        </div>
+      </header>
+
+      <nav aria-label="Principal" class="flex-1 overflow-y-auto px-3 py-4">
+        @for (grupo of grupos(); track grupo.nombre) {
+          <p class="titulo-grupo-menu">{{ grupo.nombre }}</p>
+          @for (enlace of grupo.enlaces; track enlace.ruta) {
+            <a
+              [routerLink]="enlace.ruta"
+              routerLinkActive="enlace-menu-activo"
+              [routerLinkActiveOptions]="{ exact: true }"
+              class="enlace-menu"
+              (click)="menuAbierto.set(false)"
+              ><svg
+                viewBox="0 0 24 24"
+                class="size-5 shrink-0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path [attr.d]="enlace.icono" /></svg
+              >{{ enlace.texto }}</a
+            >
+          }
         }
       </nav>
 
-      <div class="ml-auto flex items-center gap-3 text-sm" data-testid="sesion">
-        <span class="text-slate-600">
-          <span class="font-medium text-slate-800">{{ persona.nombreCompleto }}</span>
-          <span class="insignia insignia-gris ml-2">{{ persona.etiquetaRol }}</span>
-        </span>
-        <button type="button" class="btn-secundario btn-chico" (click)="cerrarSesion()">
-          Cerrar sesión
-        </button>
-      </div>
-    }
-  </div>
-</header>
+      <p class="border-t border-white/10 px-5 py-3 text-xs text-marca-200/60">Sistema ERP · v1.0</p>
+    </aside>
 
-<main class="mx-auto max-w-6xl px-4 py-6">
-  <router-outlet />
-</main>
+    <div class="flex min-h-screen flex-col">
+      <div class="barra-superior">
+        <button
+          type="button"
+          class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"
+          aria-label="Abrir menú"
+          (click)="menuAbierto.set(true)"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            class="size-6"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </button>
+
+        <p class="text-sm text-slate-500" aria-label="Ubicación">
+          @if (seccionActual(); as seccion) {
+            <span class="hidden sm:inline">{{ seccion.grupo }} /</span>
+            <span class="font-medium text-slate-800">{{ seccion.texto }}</span>
+          }
+        </p>
+
+        <span class="etiqueta-gondola ml-2 hidden md:inline-flex">Uso interno</span>
+
+        <div class="ml-auto flex items-center gap-3" data-testid="sesion">
+          <span
+            class="grid size-9 place-items-center rounded-full bg-marca-600 text-sm font-semibold text-white ring-2 ring-marca-300/50"
+            aria-hidden="true"
+          >
+            {{ iniciales() }}
+          </span>
+          <span class="hidden leading-tight sm:block">
+            <span class="block text-sm font-medium text-slate-800">{{
+              persona.nombreCompleto
+            }}</span>
+            <span class="block text-xs text-slate-500">{{ persona.etiquetaRol }}</span>
+          </span>
+          <span class="sr-only sm:hidden"
+            >{{ persona.nombreCompleto }} · {{ persona.etiquetaRol }}</span
+          >
+          <button type="button" class="btn-secundario btn-chico" (click)="cerrarSesion()">
+            Cerrar sesión
+          </button>
+        </div>
+      </div>
+
+      <main class="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6 lg:px-8">
+        <router-outlet />
+      </main>
+    </div>
+  </div>
+} @else {
+  <div class="flex min-h-screen flex-col bg-linear-to-br from-marca-950 via-marca-800 to-marca-600">
+    <header class="flex items-center gap-3 px-6 py-5">
+      <img src="logo.svg" alt="" class="size-9 rounded-xl ring-1 ring-white/30" />
+      <span class="text-base font-semibold text-white">Minimarket Don Lucho</span>
+    </header>
+    <main class="flex flex-1 items-center justify-center px-4 pb-16">
+      <router-outlet />
+    </main>
+  </div>
+}
