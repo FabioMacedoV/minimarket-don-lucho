@@ -128,7 +128,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (m of movimientos(); track m.id) {
+          @for (m of paginacion.elementos(); track m.id) {
             <tr>
               <td class="whitespace-nowrap">{{ formatearFechaHora(m.fecha) }}</td>
               <td>
@@ -149,5 +149,6 @@
         </tbody>
       </table>
     </div>
+    <app-paginador [paginador]="paginacion" nombre="movimientos" />
   }
 </section>

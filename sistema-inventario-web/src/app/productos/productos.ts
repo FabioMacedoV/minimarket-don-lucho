@@ -5,6 +5,8 @@ import { Categoria } from '../categorias/categoria';
 import { CategoriasService } from '../categorias/categorias.service';
 import { SesionService } from '../auth/sesion.service';
 import { mensajeDeError } from '../core/errores';
+import { Paginador } from '../core/paginacion';
+import { PaginadorComponente } from '../core/paginador';
 import { Producto } from './producto';
 import { ProductosService } from './productos.service';
 
@@ -13,7 +15,7 @@ const PATRON_ENTERO = /^\d+$/;
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginadorComponente],
   templateUrl: './productos.html',
   styleUrl: './productos.css',
 })
@@ -66,6 +68,9 @@ export class ProductosPagina implements OnInit {
       return coincideTexto && coincideCategoria;
     });
   });
+
+  /** Páginas de la lista ya filtrada. */
+  protected readonly paginacion = new Paginador(this.visibles);
 
   protected readonly formulario = new FormGroup({
     codigo: new FormControl('', {

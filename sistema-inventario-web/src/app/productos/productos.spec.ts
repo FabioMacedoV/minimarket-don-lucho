@@ -328,6 +328,52 @@ describe('ProductosPagina', () => {
     });
   });
 
+  describe('paginación', () => {
+    const muchos = Array.from({ length: 23 }, (_, i) =>
+      productoApi({
+        id: i + 1,
+        codigo: `P${String(i + 1).padStart(2, '0')}`,
+        nombre: `Producto ${i + 1}`,
+      }),
+    );
+    const paginador = () => raiz().querySelector('[data-testid="paginador"]');
+    const pulsar = (etiqueta: string) => {
+      raiz().querySelector<HTMLButtonElement>(`[aria-label="${etiqueta}"]`)!.click();
+      fixture.detectChanges();
+    };
+
+    it('muestra 10 por página, el conteo y navega entre páginas', () => {
+      responderListado(muchos);
+      expect(filas()).toHaveLength(10);
+      expect(paginador()?.textContent).toContain('1–10 de 23 productos');
+
+      pulsar('Página siguiente');
+      expect(filas()[0].getAttribute('data-producto')).toBe('P11');
+      pulsar('Página 3');
+      expect(filas()).toHaveLength(3);
+      expect(paginador()?.textContent).toContain('21–23 de 23');
+      expect(
+        raiz().querySelector<HTMLButtonElement>('[aria-label="Página siguiente"]')!.disabled,
+      ).toBe(true);
+    });
+
+    it('al buscar, la paginación se ajusta a los resultados', () => {
+      responderListado(muchos);
+      pulsar('Página 3');
+      escribir('busqueda', 'Producto 2');
+      // "Producto 2" y "Producto 20" a "Producto 23": 5 resultados en una sola página.
+      expect(filas()).toHaveLength(5);
+      expect(paginador()?.textContent).toContain('1–5 de 5');
+      expect(raiz().querySelector('[aria-label="Paginación"]')).toBeNull();
+    });
+
+    it('con pocos productos solo muestra el conteo, sin controles', () => {
+      responderListado();
+      expect(paginador()?.textContent).toContain('1–2 de 2 productos');
+      expect(raiz().querySelector('[aria-label="Paginación"]')).toBeNull();
+    });
+  });
+
   describe('activar y desactivar', () => {
     it('desactiva un producto activo y recarga', () => {
       responderListado();

@@ -168,7 +168,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (p of visibles(); track p.id) {
+          @for (p of paginacion.elementos(); track p.id) {
             <tr [attr.data-producto]="p.codigo">
               <td class="font-mono text-xs">{{ p.codigo }}</td>
               <td>{{ p.nombre }}</td>
@@ -213,5 +213,6 @@
         </tbody>
       </table>
     </div>
+    <app-paginador [paginador]="paginacion" nombre="productos" />
   }
 </section>

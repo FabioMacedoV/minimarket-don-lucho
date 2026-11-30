@@ -167,3 +167,14 @@
     @apply text-right tabular-nums;
   }
 }
+
+@layer components {
+  /* --- Paginación --- */
+  .boton-pagina {
+    @apply grid min-w-8 place-items-center rounded-md border border-slate-200 bg-white px-2 py-1 text-sm font-medium text-slate-600 transition hover:border-marca-300 hover:bg-marca-50 hover:text-marca-700 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-white;
+  }
+
+  .boton-pagina-activo {
+    @apply border-marca-600 bg-marca-600 text-white hover:bg-marca-600 hover:text-white;
+  }
+}

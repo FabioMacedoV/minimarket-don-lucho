@@ -1,6 +1,8 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { mensajeDeError } from '../core/errores';
+import { Paginador } from '../core/paginacion';
+import { PaginadorComponente } from '../core/paginador';
 import { formatearFechaHora } from '../core/fechas';
 import { Producto } from '../productos/producto';
 import { ProductosService } from '../productos/productos.service';
@@ -9,7 +11,7 @@ import { MovimientoInventario, TipoMovimiento } from './movimiento-inventario';
 
 @Component({
   selector: 'app-inventario',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginadorComponente],
   templateUrl: './inventario.html',
   styleUrl: './inventario.css',
 })
@@ -23,6 +25,7 @@ export class InventarioPagina implements OnInit {
   protected readonly productos = signal<readonly Producto[]>([]);
   protected readonly errorProductos = signal<string | null>(null);
   protected readonly movimientos = signal<readonly MovimientoInventario[]>([]);
+  protected readonly paginacion = new Paginador(this.movimientos);
   protected readonly cargandoMovimientos = signal(false);
   protected readonly errorMovimientos = signal<string | null>(null);
 
