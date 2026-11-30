@@ -113,8 +113,10 @@ export class App {
   /** Iniciales para el avatar de la barra superior. */
   protected readonly iniciales = computed(() => {
     const nombre = this.usuario()?.nombreCompleto ?? '';
+    // Solo letras: ignora símbolos que se hayan colado en el nombre.
     return nombre
       .split(/\s+/)
+      .map((parte) => parte.replace(/[^\p{L}]/gu, ''))
       .filter(Boolean)
       .slice(0, 2)
       .map((parte) => parte[0]!.toUpperCase())

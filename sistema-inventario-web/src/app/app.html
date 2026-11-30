@@ -9,7 +9,7 @@
       ></div>
     }
 
-    <aside class="barra-lateral" [class.-translate-x-full]="!menuAbierto()">
+    <aside class="barra-lateral lg:translate-x-0" [class.-translate-x-full]="!menuAbierto()">
       <header class="flex items-center gap-3 border-b border-white/10 px-5 py-4">
         <img src="logo.svg" alt="" class="size-10 rounded-xl" />
         <div class="leading-tight">
@@ -69,9 +69,21 @@
           </svg>
         </button>
 
-        <p class="text-sm text-slate-500" aria-label="Ubicación">
+        <p class="flex items-center gap-2 text-sm text-slate-500" aria-label="Ubicación">
           @if (seccionActual(); as seccion) {
-            <span class="hidden sm:inline">{{ seccion.grupo }} /</span>
+            <span class="hidden sm:inline">{{ seccion.grupo }}</span>
+            <svg
+              viewBox="0 0 24 24"
+              class="hidden size-4 text-slate-400 sm:inline"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M9 6l6 6-6 6" />
+            </svg>
             <span class="font-medium text-slate-800">{{ seccion.texto }}</span>
           }
         </p>
