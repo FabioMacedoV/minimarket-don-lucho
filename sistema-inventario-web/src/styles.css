@@ -1,13 +1,62 @@
 @import 'tailwindcss';
 
+/* Tipografía y paleta del sistema: azules corporativos sobre grises fríos. */
+@theme {
+  --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
+
+  /* Paleta de marca. Los 5 tonos base: 950 Dark Amethyst, 800 Deep Space Blue,
+     600 Dusk Blue, 300 Sky Blue y salvia-300 Dry Sage; el resto son matices de ellos. */
+  --color-marca-50: #eef6fd;
+  --color-marca-100: #dcedfb;
+  --color-marca-200: #b8dcf8;
+  --color-marca-300: #83c9f4;
+  --color-marca-400: #5f93c4;
+  --color-marca-500: #4a6896;
+  --color-marca-600: #384e77;
+  --color-marca-700: #2a4064;
+  --color-marca-800: #18314f;
+  --color-marca-900: #121f3d;
+  --color-marca-950: #0d0630;
+
+  --color-salvia-50: #f4f7f1;
+  --color-salvia-100: #e6ede1;
+  --color-salvia-200: #cfdac6;
+  --color-salvia-300: #a8ba9a;
+  --color-salvia-500: #74896a;
+  --color-salvia-700: #4f6246;
+  --color-salvia-800: #3f4e38;
+}
+
 @layer base {
   body {
-    @apply bg-slate-50 text-slate-800 antialiased;
+    @apply bg-slate-100 font-sans text-slate-800 antialiased;
   }
 }
 
 /* Piezas de interfaz compartidas por todas las pantallas. */
 @layer components {
+  /* --- Estructura ERP --- */
+  .barra-lateral {
+    @apply fixed inset-y-0 left-0 z-40 flex w-64 flex-col bg-linear-to-b from-marca-950 to-marca-800 shadow-xl transition-transform duration-200 lg:translate-x-0;
+  }
+
+  .titulo-grupo-menu {
+    @apply mt-4 mb-1 px-3 text-[0.68rem] font-semibold uppercase tracking-wider text-marca-300/60 first:mt-0;
+  }
+
+  .enlace-menu {
+    @apply flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium text-marca-100/80 transition hover:bg-white/10 hover:text-white;
+  }
+
+  .enlace-menu-activo {
+    @apply bg-marca-600 text-white shadow-sm shadow-marca-950/40 ring-1 ring-marca-300/40 hover:bg-marca-600;
+  }
+
+  .barra-superior {
+    @apply sticky top-0 z-20 flex h-16 items-center gap-3 border-b border-slate-200 bg-white/90 px-4 backdrop-blur sm:px-6 lg:px-8;
+  }
+
+  /* --- Tarjetas y títulos --- */
   .tarjeta {
     @apply rounded-xl border border-slate-200 bg-white p-4 shadow-sm sm:p-6;
   }
@@ -20,12 +69,21 @@
     @apply text-base font-semibold text-slate-900;
   }
 
+  .indicador {
+    @apply flex items-start gap-4 rounded-xl border border-slate-200 bg-white p-5 shadow-sm;
+  }
+
+  .icono-indicador {
+    @apply grid size-11 shrink-0 place-items-center rounded-lg bg-marca-50 text-marca-600 ring-1 ring-marca-100;
+  }
+
+  /* --- Botones --- */
   .btn-primario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-indigo-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-marca-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-marca-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secundario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-marca-300 hover:bg-marca-50 hover:text-marca-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-marca-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-peligro {
@@ -33,11 +91,12 @@
   }
 
   .btn-chico {
-    @apply px-3 py-1 text-xs;
+    @apply px-3 py-1.5 text-xs;
   }
 
+  /* --- Formularios --- */
   .campo {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm focus:border-indigo-500 focus:outline-none focus:ring-1 focus:ring-indigo-500 disabled:bg-slate-100 disabled:text-slate-500;
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition placeholder:text-slate-400 focus:border-marca-400 focus:outline-none focus:ring-2 focus:ring-marca-300/40 disabled:bg-slate-100 disabled:text-slate-500;
   }
 
   .etiqueta-campo {
@@ -48,44 +107,60 @@
     @apply mt-1 text-xs text-red-600;
   }
 
+  /* --- Avisos --- */
   .aviso-error {
     @apply rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800;
   }
 
   .aviso-exito {
-    @apply rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm text-emerald-800;
+    @apply rounded-lg border border-salvia-300 bg-salvia-50 px-4 py-3 text-sm text-salvia-800;
   }
 
   .aviso-info {
-    @apply rounded-lg border border-slate-200 bg-slate-50 px-4 py-3 text-sm text-slate-600;
+    @apply rounded-lg border border-marca-200 bg-marca-50 px-4 py-3 text-sm text-marca-800;
   }
 
+  /* --- Insignias de estado --- */
   .insignia {
-    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium;
+    @apply inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium ring-1 ring-inset;
   }
 
   .insignia-alerta {
-    @apply bg-amber-100 text-amber-800;
+    @apply bg-amber-50 text-amber-800 ring-amber-200;
   }
 
   .insignia-ok {
-    @apply bg-emerald-100 text-emerald-800;
+    @apply bg-salvia-100 text-salvia-800 ring-salvia-300;
   }
 
   .insignia-gris {
-    @apply bg-slate-100 text-slate-600;
+    @apply bg-slate-100 text-slate-600 ring-slate-200;
   }
 
+  .insignia-azul {
+    @apply bg-marca-50 text-marca-700 ring-marca-200;
+  }
+
+  /* --- Tablas de datos --- */
   .tabla {
     @apply w-full text-left text-sm;
   }
 
   .tabla th {
-    @apply border-b border-slate-200 px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-500;
+    @apply border-b border-slate-200 bg-slate-50 px-3 py-2.5 text-xs font-semibold uppercase tracking-wide text-slate-500 first:rounded-tl-lg last:rounded-tr-lg;
   }
 
   .tabla td {
-    @apply border-b border-slate-100 px-3 py-2 align-middle;
+    @apply border-b border-slate-100 px-3 py-2.5 align-middle;
+  }
+
+  .tabla tbody tr {
+    @apply transition-colors hover:bg-marca-50/50;
+  }
+
+  /* Etiqueta tipo "precio de góndola" para categorías y avisos internos. */
+  .etiqueta-gondola {
+    @apply inline-flex items-center gap-1 rounded-md bg-salvia-100 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-salvia-800 ring-1 ring-inset ring-salvia-300;
   }
 
   .numero {
