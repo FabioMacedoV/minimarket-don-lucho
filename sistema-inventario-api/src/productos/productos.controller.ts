@@ -8,7 +8,8 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { Roles } from '../auth/decoradores.js';
+import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import type { Usuario } from '../usuarios/usuario.js';
 import { Rol } from '../usuarios/rol.js';
 import { ActualizarProductoDto } from './dto/actualizar-producto.dto.js';
 import { CrearProductoDto } from './dto/crear-producto.dto.js';
@@ -24,8 +25,11 @@ export class ProductosController {
 
   @Post()
   @Roles(Rol.INVENTARIO)
-  crear(@Body() dto: CrearProductoDto): Promise<Producto> {
-    return this.servicio.crear(dto);
+  crear(
+    @Body() dto: CrearProductoDto,
+    @UsuarioActual() usuario: Usuario,
+  ): Promise<Producto> {
+    return this.servicio.crear(dto, usuario.id!);
   }
 
   @Get()

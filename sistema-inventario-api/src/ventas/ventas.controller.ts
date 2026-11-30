@@ -7,7 +7,8 @@ import {
   Post,
   Query,
 } from '@nestjs/common';
-import { Roles } from '../auth/decoradores.js';
+import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import type { Usuario } from '../usuarios/usuario.js';
 import { Rol } from '../usuarios/rol.js';
 import { CrearVentaDto } from './dto/crear-venta.dto.js';
 import { ListarVentasQuery } from './dto/listar-ventas.query.js';
@@ -20,8 +21,11 @@ export class VentasController {
   constructor(private readonly servicio: VentasService) {}
 
   @Post()
-  registrar(@Body() dto: CrearVentaDto): Promise<Venta> {
-    return this.servicio.registrar(dto);
+  registrar(
+    @Body() dto: CrearVentaDto,
+    @UsuarioActual() usuario: Usuario,
+  ): Promise<Venta> {
+    return this.servicio.registrar(dto, usuario.id!);
   }
 
   @Get()

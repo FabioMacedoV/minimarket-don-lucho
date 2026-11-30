@@ -30,7 +30,10 @@ export class InventarioService {
    * Suma stock y registra el movimiento ENTRADA en una sola transacción.
    * La carga inicial de un producto también se registra así (entrada de apertura).
    */
-  registrarEntrada(dto: CrearEntradaDto): Promise<ResultadoEntrada> {
+  registrarEntrada(
+    dto: CrearEntradaDto,
+    idUsuario: number,
+  ): Promise<ResultadoEntrada> {
     return enTransaccion(this.pool, async (cliente) => {
       // La fila queda bloqueada: dos entradas simultáneas del mismo producto no se pisan.
       const producto = await this.productos.buscarPorIdParaActualizar(
@@ -55,7 +58,7 @@ export class InventarioService {
       producto.aumentarStock(movimiento.cantidad);
 
       await this.productos.guardarStock(producto, cliente);
-      await this.repositorio.registrar(movimiento, cliente);
+      await this.repositorio.registrar(movimiento, idUsuario, cliente);
       return { movimiento, producto };
     });
   }

@@ -23,8 +23,8 @@ export interface FilaUsuario {
   nombre_completo: string;
   rol: Rol;
   clave_hash: string;
-  activo: boolean;
-  creado_en: Date;
+  estado: boolean;
+  creado_el: Date;
 }
 
 export class Usuario {
@@ -70,8 +70,8 @@ export class Usuario {
       nombreCompleto: fila.nombre_completo,
       rol: fila.rol,
       claveHash: fila.clave_hash,
-      activo: fila.activo,
-      creadoEn: fila.creado_en,
+      activo: fila.estado,
+      creadoEn: fila.creado_el,
     });
   }
 

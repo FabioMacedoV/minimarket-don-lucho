@@ -19,7 +19,10 @@ export class UsuariosService {
     private readonly hasheador: HasheadorClave,
   ) {}
 
-  async crear(datos: DatosNuevoUsuario): Promise<Usuario> {
+  async crear(
+    datos: DatosNuevoUsuario,
+    idUsuarioCreador: number | null = null,
+  ): Promise<Usuario> {
     Usuario.validarClave(datos.clave);
     const usuario = new Usuario({
       nombreUsuario: datos.nombreUsuario,
@@ -32,7 +35,7 @@ export class UsuariosService {
         `Ya existe un usuario "${usuario.nombreUsuario}"`,
       );
     }
-    return this.repositorio.crear(usuario);
+    return this.repositorio.crear(usuario, idUsuarioCreador);
   }
 
   listar(): Promise<Usuario[]> {

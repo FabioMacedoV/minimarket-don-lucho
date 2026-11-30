@@ -20,8 +20,11 @@ export class UsuariosController {
   constructor(private readonly servicio: UsuariosService) {}
 
   @Post()
-  crear(@Body() dto: CrearUsuarioDto): Promise<Usuario> {
-    return this.servicio.crear(dto);
+  crear(
+    @Body() dto: CrearUsuarioDto,
+    @UsuarioActual() actor: Usuario,
+  ): Promise<Usuario> {
+    return this.servicio.crear(dto, actor.id!);
   }
 
   @Get()

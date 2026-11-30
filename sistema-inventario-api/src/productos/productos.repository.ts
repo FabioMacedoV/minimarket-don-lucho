@@ -5,7 +5,7 @@ import { PG_POOL } from '../database/database.module.js';
 import type { Consultable } from '../database/transaccion.js';
 import { Producto, type FilaProducto } from './producto.js';
 
-const COLUMNAS = 'id, codigo, nombre, precio, stock, stock_minimo, activo';
+const COLUMNAS = 'id, codigo, nombre, precio, stock, stock_minimo, estado';
 const CODIGO_VIOLACION_UNICA = '23505';
 
 export interface FiltroProductos {
@@ -19,12 +19,13 @@ export class ProductosRepository {
 
   async crear(
     producto: Producto,
+    idUsuario: number,
     db: Consultable = this.pool,
   ): Promise<Producto> {
     try {
       const { rows } = await db.query<{ id: number }>(
-        `INSERT INTO producto (codigo, nombre, precio, stock, stock_minimo, activo)
-         VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`,
+        `INSERT INTO productos (codigo, nombre, precio, stock, stock_minimo, estado, id_usuario)
+         VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`,
         [
           producto.codigo,
           producto.nombre,
@@ -32,6 +33,7 @@ export class ProductosRepository {
           producto.stock,
           producto.stockMinimo,
           producto.activo,
+          idUsuario,
         ],
       );
       producto.asignarId(rows[0].id);
@@ -51,7 +53,7 @@ export class ProductosRepository {
     db: Consultable = this.pool,
   ): Promise<Producto | null> {
     const { rows } = await db.query<FilaProducto>(
-      `SELECT ${COLUMNAS} FROM producto WHERE id = $1`,
+      `SELECT ${COLUMNAS} FROM productos WHERE id = $1`,
       [id],
     );
     return rows[0] ? Producto.desdeFila(rows[0]) : null;
@@ -67,7 +69,7 @@ export class ProductosRepository {
     db: Consultable,
   ): Promise<Producto | null> {
     const { rows } = await db.query<FilaProducto>(
-      `SELECT ${COLUMNAS} FROM producto WHERE id = $1 FOR UPDATE`,
+      `SELECT ${COLUMNAS} FROM productos WHERE id = $1 FOR UPDATE`,
       [id],
     );
     return rows[0] ? Producto.desdeFila(rows[0]) : null;
@@ -75,7 +77,7 @@ export class ProductosRepository {
 
   /** Persiste el stock de la entidad; lo usan las operaciones de inventario y ventas. */
   async guardarStock(producto: Producto, db: Consultable): Promise<void> {
-    await db.query(`UPDATE producto SET stock = $2 WHERE id = $1`, [
+    await db.query(`UPDATE productos SET stock = $2 WHERE id = $1`, [
       producto.id,
       producto.stock,
     ]);
@@ -86,7 +88,7 @@ export class ProductosRepository {
     db: Consultable = this.pool,
   ): Promise<Producto | null> {
     const { rows } = await db.query<FilaProducto>(
-      `SELECT ${COLUMNAS} FROM producto WHERE codigo = $1`,
+      `SELECT ${COLUMNAS} FROM productos WHERE codigo = $1`,
       [codigo],
     );
     return rows[0] ? Producto.desdeFila(rows[0]) : null;
@@ -99,7 +101,7 @@ export class ProductosRepository {
     const condiciones: string[] = [];
     const valores: unknown[] = [];
     if (!filtro.incluirInactivos) {
-      condiciones.push('activo = true');
+      condiciones.push('estado = true');
     }
     if (filtro.busqueda?.trim()) {
       valores.push(`%${filtro.busqueda.trim()}%`);
@@ -111,7 +113,7 @@ export class ProductosRepository {
       ? `WHERE ${condiciones.join(' AND ')}`
       : '';
     const { rows } = await db.query<FilaProducto>(
-      `SELECT ${COLUMNAS} FROM producto ${where} ORDER BY nombre, id`,
+      `SELECT ${COLUMNAS} FROM productos ${where} ORDER BY nombre, id`,
       valores,
     );
     return rows.map((fila) => Producto.desdeFila(fila));
@@ -120,8 +122,8 @@ export class ProductosRepository {
   /** Productos activos con stock <= stock_minimo. */
   async listarStockBajo(db: Consultable = this.pool): Promise<Producto[]> {
     const { rows } = await db.query<FilaProducto>(
-      `SELECT ${COLUMNAS} FROM producto
-       WHERE activo = true AND stock <= stock_minimo
+      `SELECT ${COLUMNAS} FROM productos
+       WHERE estado = true AND stock <= stock_minimo
        ORDER BY stock, nombre, id`,
     );
     return rows.map((fila) => Producto.desdeFila(fila));
@@ -133,7 +135,7 @@ export class ProductosRepository {
     db: Consultable = this.pool,
   ): Promise<void> {
     await db.query(
-      `UPDATE producto SET nombre = $2, precio = $3, stock_minimo = $4, activo = $5 WHERE id = $1`,
+      `UPDATE productos SET nombre = $2, precio = $3, stock_minimo = $4, estado = $5 WHERE id = $1`,
       [
         producto.id,
         producto.nombre,

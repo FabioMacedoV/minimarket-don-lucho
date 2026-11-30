@@ -43,7 +43,7 @@ describe('Ventas (e2e)', () => {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE movimiento_inventario, detalle_venta, venta, producto RESTART IDENTITY CASCADE',
+      'TRUNCATE movimientos_inventario, detalles_ventas, ventas, productos RESTART IDENTITY CASCADE',
     );
   });
 
@@ -81,15 +81,15 @@ describe('Ventas (e2e)', () => {
     (await pool.query(`SELECT count(*)::int AS n FROM ${tabla}`)).rows[0]
       .n as number;
   const stockEnBd = async (id: number) =>
-    (await pool.query('SELECT stock FROM producto WHERE id = $1', [id])).rows[0]
+    (await pool.query('SELECT stock FROM productos WHERE id = $1', [id])).rows[0]
       .stock as number;
 
   /** Estado completo de la base, para comprobar que un caso rechazado no deja ningún rastro. */
   const fotoDeLaBase = async () => ({
-    ventas: await contar('venta'),
-    detalles: await contar('detalle_venta'),
-    movimientos: await contar('movimiento_inventario'),
-    stock: (await pool.query('SELECT id, stock FROM producto ORDER BY id'))
+    ventas: await contar('ventas'),
+    detalles: await contar('detalles_ventas'),
+    movimientos: await contar('movimientos_inventario'),
+    stock: (await pool.query('SELECT id, stock FROM productos ORDER BY id'))
       .rows,
   });
 
@@ -122,18 +122,18 @@ describe('Ventas (e2e)', () => {
       const agua = await crearProducto('AGUA', 'Agua', 2, 10);
       const res = await vender([{ productoId: agua, cantidad: 3 }]).expect(201);
 
-      expect(await contar('venta')).toBe(1);
-      expect(await contar('detalle_venta')).toBe(1);
+      expect(await contar('ventas')).toBe(1);
+      expect(await contar('detalles_ventas')).toBe(1);
       const { rows } = await pool.query(
-        `SELECT producto_id, tipo, cantidad, venta_id FROM movimiento_inventario
+        `SELECT id_producto, tipo, cantidad, id_venta FROM movimientos_inventario
          WHERE tipo = 'SALIDA'`,
       );
       expect(rows).toEqual([
         {
-          producto_id: agua,
+          id_producto: agua,
           tipo: 'SALIDA',
           cantidad: 3,
-          venta_id: res.body.id,
+          id_venta: res.body.id,
         },
       ]);
     });
@@ -151,8 +151,8 @@ describe('Ventas (e2e)', () => {
       // 0.30 + 9.00 + 59.97
       expect(res.body.total).toBe('69.27');
       expect(res.body.detalles).toHaveLength(3);
-      expect(await contar('movimiento_inventario')).toBe(3 + 3);
-      const { rows } = await pool.query('SELECT total FROM venta');
+      expect(await contar('movimientos_inventario')).toBe(3 + 3);
+      const { rows } = await pool.query('SELECT total FROM ventas');
       expect(rows[0].total).toBe('69.27');
     });
 
@@ -313,8 +313,8 @@ describe('Ventas (e2e)', () => {
       ]);
       expect([r1.status, r2.status].sort((x, y) => x - y)).toEqual([201, 422]);
       expect(await stockEnBd(agua)).toBe(2);
-      expect(await contar('venta')).toBe(1);
-      expect(await contar('movimiento_inventario')).toBe(1 + 1); // apertura + una salida
+      expect(await contar('ventas')).toBe(1);
+      expect(await contar('movimientos_inventario')).toBe(1 + 1); // apertura + una salida
     });
 
     it('30 ventas simultáneas de 1 unidad con stock 20: exactamente 20 se confirman', async () => {
@@ -329,7 +329,7 @@ describe('Ventas (e2e)', () => {
       expect(ok).toBe(20);
       expect(rechazadas).toBe(10);
       expect(await stockEnBd(agua)).toBe(0);
-      expect(await contar('venta')).toBe(20);
+      expect(await contar('ventas')).toBe(20);
     });
 
     it('ventas simultáneas con los mismos productos en orden opuesto no se bloquean entre sí', async () => {
@@ -387,7 +387,7 @@ describe('Ventas (e2e)', () => {
       const { rows } = await pool.query(
         `SELECT p.id, p.stock,
                 COALESCE(SUM(CASE m.tipo WHEN 'ENTRADA' THEN m.cantidad ELSE -m.cantidad END), 0)::int AS calculado
-         FROM producto p LEFT JOIN movimiento_inventario m ON m.producto_id = p.id
+         FROM productos p LEFT JOIN movimientos_inventario m ON m.id_producto = p.id
          GROUP BY p.id, p.stock ORDER BY p.id`,
       );
       expect(rows).toEqual([
@@ -401,7 +401,7 @@ describe('Ventas (e2e)', () => {
       await vender([{ productoId: a, cantidad: 7 }]).expect(201);
       const { rows } = await pool.query(
         `SELECT v.total, sum(d.cantidad * d.precio_vendido) AS suma
-         FROM venta v JOIN detalle_venta d ON d.venta_id = v.id GROUP BY v.id, v.total`,
+         FROM ventas v JOIN detalles_ventas d ON d.id_venta = v.id GROUP BY v.id, v.total`,
       );
       expect(rows[0].total).toBe('2.45');
       expect(rows[0].suma).toBe('2.45');
@@ -436,7 +436,7 @@ describe('Ventas (e2e)', () => {
         // Fechas fijas para que las pruebas no dependan del día en que se ejecutan.
         // La venta 1 ocurre a las 22:30 del 27 de octubre en Lima (= 03:30 UTC del 28).
         await pool.query(
-          `UPDATE venta SET fecha = CASE id
+          `UPDATE ventas SET fecha = CASE id
              WHEN 1 THEN '2026-10-28T03:30:00Z'::timestamptz
              WHEN 2 THEN '2026-10-28T15:00:00Z'::timestamptz
              ELSE '2026-10-30T15:00:00Z'::timestamptz END`,

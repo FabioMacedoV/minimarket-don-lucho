@@ -36,7 +36,7 @@ describe('Autenticación y permisos (e2e)', () => {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE movimiento_inventario, detalle_venta, venta, producto RESTART IDENTITY CASCADE',
+      'TRUNCATE movimientos_inventario, detalles_ventas, ventas, productos RESTART IDENTITY CASCADE',
     );
   });
 
@@ -192,7 +192,7 @@ describe('Autenticación y permisos (e2e)', () => {
 
     beforeEach(async () => {
       await pool.query(
-        "DELETE FROM usuario WHERE nombre_usuario IN ('cajera1', 'cajera2')",
+        "DELETE FROM usuarios WHERE nombre_usuario IN ('cajera1', 'cajera2')",
       );
     });
 
@@ -208,7 +208,7 @@ describe('Autenticación y permisos (e2e)', () => {
       expect(JSON.stringify(res.body)).not.toMatch(/clave|hash|scrypt/i);
 
       const { rows } = await pool.query(
-        "SELECT clave_hash FROM usuario WHERE nombre_usuario = 'cajera1'",
+        "SELECT clave_hash FROM usuarios WHERE nombre_usuario = 'cajera1'",
       );
       expect(rows[0].clave_hash).not.toContain('clave-segura-1');
 

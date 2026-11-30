@@ -31,7 +31,7 @@ export class VentasService {
    * Registra una venta completa en una sola transacción: venta + detalles + descuento de
    * stock + movimientos SALIDA. Si cualquier paso falla, no queda nada guardado.
    */
-  registrar(dto: CrearVentaDto): Promise<Venta> {
+  registrar(dto: CrearVentaDto, idUsuario: number): Promise<Venta> {
     const cantidades = this.consolidar(dto);
 
     return enTransaccion(this.pool, async (cliente) => {
@@ -59,12 +59,12 @@ export class VentasService {
       venta.validarCompleta();
 
       // 3. Persistir todo; recién aquí se toca la base de datos con datos ya validados.
-      await this.repositorio.crear(venta, cliente);
+      await this.repositorio.crear(venta, idUsuario, cliente);
       for (const producto of productos.values()) {
         await this.productos.guardarStock(producto, cliente);
       }
       for (const movimiento of venta.movimientosDeSalida()) {
-        await this.inventario.registrar(movimiento, cliente);
+        await this.inventario.registrar(movimiento, idUsuario, cliente);
       }
       return venta;
     });

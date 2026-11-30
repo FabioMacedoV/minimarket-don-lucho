@@ -29,6 +29,10 @@ describe('InventarioService', () => {
   let movimientos: MovimientoInventario[];
   let fallarAlRegistrar: boolean;
   let servicio: InventarioService;
+  // Toda operación queda auditada con el usuario que la registra (id_usuario).
+  const ID_OPERADOR = 1;
+  const registrarEntradaComo = (dto: Parameters<InventarioService['registrarEntrada']>[0]) =>
+    servicio.registrarEntrada(dto, ID_OPERADOR);
 
   beforeEach(() => {
     const falso = crearPoolFalso();
@@ -81,7 +85,7 @@ describe('InventarioService', () => {
       productos.get(1)!.descontarStock(3);
       expect(productos.get(1)!.stock).toBe(7);
 
-      const { movimiento, producto } = await servicio.registrarEntrada({
+      const { movimiento, producto } = await registrarEntradaComo({
         productoId: 1,
         cantidad: 12,
       });
@@ -95,7 +99,7 @@ describe('InventarioService', () => {
 
     it('lanza NotFound si el producto no existe y deshace la transacción', async () => {
       await expect(
-        servicio.registrarEntrada({ productoId: 99, cantidad: 1 }),
+        registrarEntradaComo({ productoId: 99, cantidad: 1 }),
       ).rejects.toThrow(NotFoundException);
       expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
       expect(movimientos).toHaveLength(0);
@@ -103,7 +107,7 @@ describe('InventarioService', () => {
 
     it('rechaza entradas a un producto desactivado', async () => {
       await expect(
-        servicio.registrarEntrada({ productoId: 2, cantidad: 1 }),
+        registrarEntradaComo({ productoId: 2, cantidad: 1 }),
       ).rejects.toThrow(/desactivado/);
       expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
       expect(movimientos).toHaveLength(0);
@@ -113,7 +117,7 @@ describe('InventarioService', () => {
       'rechaza la cantidad %s sin registrar nada',
       async (cantidad) => {
         await expect(
-          servicio.registrarEntrada({ productoId: 1, cantidad }),
+          registrarEntradaComo({ productoId: 1, cantidad }),
         ).rejects.toThrow(ReglaNegocioError);
         expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
         expect(movimientos).toHaveLength(0);
@@ -123,7 +127,7 @@ describe('InventarioService', () => {
     it('si falla el guardado del movimiento, hace ROLLBACK y no confirma', async () => {
       fallarAlRegistrar = true;
       await expect(
-        servicio.registrarEntrada({ productoId: 1, cantidad: 5 }),
+        registrarEntradaComo({ productoId: 1, cantidad: 5 }),
       ).rejects.toThrow('fallo de base de datos');
       expect(sentencias).toEqual(['BEGIN', 'ROLLBACK']);
       expect(sentencias).not.toContain('COMMIT');

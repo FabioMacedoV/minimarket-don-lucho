@@ -1,5 +1,6 @@
 import { Body, Controller, Get, Post, Query } from '@nestjs/common';
-import { Roles } from '../auth/decoradores.js';
+import { Roles, UsuarioActual } from '../auth/decoradores.js';
+import type { Usuario } from '../usuarios/usuario.js';
 import { Rol } from '../usuarios/rol.js';
 import { CrearEntradaDto } from './dto/crear-entrada.dto.js';
 import { ListarMovimientosQuery } from './dto/listar-movimientos.query.js';
@@ -15,8 +16,11 @@ export class InventarioController {
   constructor(private readonly servicio: InventarioService) {}
 
   @Post('entradas')
-  registrarEntrada(@Body() dto: CrearEntradaDto): Promise<ResultadoEntrada> {
-    return this.servicio.registrarEntrada(dto);
+  registrarEntrada(
+    @Body() dto: CrearEntradaDto,
+    @UsuarioActual() usuario: Usuario,
+  ): Promise<ResultadoEntrada> {
+    return this.servicio.registrarEntrada(dto, usuario.id!);
   }
 
   @Get('movimientos')

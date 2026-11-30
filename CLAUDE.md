@@ -9,7 +9,8 @@ Estado: **proyecto base completo** — backend y frontend de productos, inventar
 
 ## Idioma y nomenclatura
 
-- Dominio en **español**: `producto`, `venta`, `detalle_venta`, `movimiento_inventario`, `stock`, `stock_minimo`, `crear-venta.dto.ts`.
+- Dominio en **español**: clases `Producto`, `Venta`, `DetalleVenta`, `MovimientoInventario`; tablas en plural (`productos`, `ventas`, `detalles_ventas`, `movimientos_inventario`, `usuarios`); archivos como `crear-venta.dto.ts`.
+- **Estándar de BD (guía del curso, sección 2):** tablas en plural snake_case; PK `id`; FK `id_` + tabla padre en singular (`id_producto`, `id_venta`, `id_usuario`); estado lógico en columna `estado` (en TS/JSON se sigue llamando `activo`); auditoría obligatoria `creado_el`, `actualizado_el` (trigger `fn_actualizar_fecha`) e `id_usuario` (quién registró) en tablas de negocio; restricciones con nombre `pk_`, `fk_`, `uq_`, `ck_`, índices `ix_`, triggers `trg_`. Los usuarios **no se borran** (las FK de auditoría lo impiden): se desactivan.
 - Archivos en `kebab-case`; clases en `PascalCase`; columnas SQL en `snake_case`.
 - Mensajes de error y respuestas al usuario en español.
 
@@ -66,16 +67,17 @@ Módulo por feature: `productos/`, `inventario/`, `ventas/`, cada uno con `*.mod
 - Helpers compartidos: `common/dinero.ts` (céntimos), `common/rango-fechas.ts` (`RangoFechasQuery`, `validarRangoFechas`), `database/filtro-por-dia.ts` (SQL por día local de Lima).
 
 ### Autenticación y roles
-- Tabla `usuario` (`nombre_usuario` único, `rol`, `clave_hash`, `activo`). Roles: `ADMINISTRADOR`, `VENTAS`, `INVENTARIO` (`usuarios/rol.ts`). Bases que ya tienen datos: aplicar `db/migraciones/001-usuarios.sql` (no borra nada); `schema.sql` solo para bases vacías.
+- Tabla `usuarios` (`nombre_usuario` único, `rol`, `clave_hash`, `estado`, `id_usuario` = admin que la creó, NULL para el primero). Roles: `ADMINISTRADOR`, `VENTAS`, `INVENTARIO` (`usuarios/rol.ts`).
 - `Usuario` (entidad POO, `usuarios/usuario.ts`): valida en el constructor, `puedeAccederA(roles)` (el administrador accede a todo), `toJSON()` **nunca** expone el hash. Contraseñas con `scrypt` (`HasheadorClave`, sin dependencias nuevas); 8–128 caracteres.
 - `AccesoGuard` es **global** (`APP_GUARD` en `AuthModule`): toda ruta exige token JWT (`Authorization: Bearer`), salvo las marcadas `@Publico()`. `@Roles(Rol.X)` restringe por rol (en método o clase); sin `@Roles`, basta con tener sesión. El guard consulta al usuario en la BD en cada petición: una cuenta desactivada pierde acceso al instante. El token solo lleva `sub` (id).
 - Permisos: **productos** GET → cualquier sesión, escritura → INVENTARIO; **inventario** → INVENTARIO; **ventas** → VENTAS; **usuarios** → solo ADMINISTRADOR. Toda ruta nueva debe decidir su rol.
 - `POST /api/auth/login` `{ usuario, clave }` → `{ token, usuario }` (mismo mensaje para usuario inexistente, clave mala o cuenta inactiva; 5 fallos por usuario → 429 durante 15 min, en memoria). `GET /api/auth/yo`. Gestión (solo admin): `POST/GET /api/usuarios`, `PATCH /api/usuarios/:id/desactivar|activar|clave`; nadie puede desactivar su propia cuenta.
 - Primer administrador: `npm run crear-admin -- usuario "Nombre" clave` (usa `node --env-file=.env`, es decir, la base del `.env`).
-- e2e: `test/sesion.ts` (`tokenDe(app, rol)`, `conSesion(servidor, token)`); los e2e existentes usan un token de administrador. La tabla `usuario` no se trunca entre pruebas.
+- e2e: `test/sesion.ts` (`tokenDe(app, rol)` reutiliza el usuario si existe —no lo borra— y le restablece la clave; `conSesion(servidor, token)`); los e2e existentes usan un token de administrador. La tabla `usuarios` no se trunca entre pruebas.
+- Auditoría: los controllers obtienen el usuario con `@UsuarioActual()` y los services reciben `idUsuario` (`ProductosService.crear`, `InventarioService.registrarEntrada`, `VentasService.registrar`, `UsuariosService.crear`); los repositorios lo guardan en `id_usuario`.
 
 ### Base de datos (`db/schema.sql`)
-PostgreSQL. Tablas: `producto` (codigo único, precio, stock, stock_minimo, activo), `venta` (fecha, total), `detalle_venta` (precio_vendido = precio congelado al vender), `movimiento_inventario` (tipo `ENTRADA`/`SALIDA`, venta_id opcional). IDs `GENERATED ALWAYS AS IDENTITY`; CHECKs impiden stock/precio negativos. Nota: el script hace `DROP TABLE ... CASCADE` — **nunca ejecutarlo contra datos reales**.
+PostgreSQL. Tablas: `usuarios`, `productos` (codigo único, precio, stock, stock_minimo, estado), `ventas` (fecha, total, id_usuario = vendedor), `detalles_ventas` (precio_vendido = precio congelado al vender), `movimientos_inventario` (tipo `ENTRADA`/`SALIDA`, id_venta solo en SALIDA — lo exige también un CHECK). IDs `GENERATED ALWAYS AS IDENTITY`; CHECKs impiden stock/precio negativos. Diccionario de datos en `docs/base-de-datos.md`. Nota: el script hace `DROP TABLE ... CASCADE` — **nunca ejecutarlo contra datos reales**.
 Dinero: `numeric` en BD; `pg` lo devuelve como **string** → convertir/manejar con cuidado, no usar floats para cálculos monetarios.
 
 ### Reglas de negocio previstas

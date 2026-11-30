@@ -43,7 +43,7 @@ describe('Inventario (e2e)', () => {
 
   beforeEach(async () => {
     await pool.query(
-      'TRUNCATE movimiento_inventario, detalle_venta, venta, producto RESTART IDENTITY CASCADE',
+      'TRUNCATE movimientos_inventario, detalles_ventas, ventas, productos RESTART IDENTITY CASCADE',
     );
     await http()
       .post('/api/productos')
@@ -67,10 +67,10 @@ describe('Inventario (e2e)', () => {
   const entrada = (cuerpo: object) =>
     http().post('/api/inventario/entradas').send(cuerpo);
   const stockEnBd = async (id = 1) =>
-    (await pool.query('SELECT stock FROM producto WHERE id = $1', [id])).rows[0]
+    (await pool.query('SELECT stock FROM productos WHERE id = $1', [id])).rows[0]
       .stock as number;
   const contarMovimientos = async () =>
-    (await pool.query('SELECT count(*)::int AS n FROM movimiento_inventario'))
+    (await pool.query('SELECT count(*)::int AS n FROM movimientos_inventario'))
       .rows[0].n as number;
 
   describe('POST /api/inventario/entradas', () => {
@@ -158,7 +158,7 @@ describe('Inventario (e2e)', () => {
       const { rows } = await pool.query(
         `SELECT p.stock,
                 COALESCE(SUM(CASE m.tipo WHEN 'ENTRADA' THEN m.cantidad ELSE -m.cantidad END), 0)::int AS calculado
-         FROM producto p LEFT JOIN movimiento_inventario m ON m.producto_id = p.id
+         FROM productos p LEFT JOIN movimientos_inventario m ON m.id_producto = p.id
          WHERE p.id = 1 GROUP BY p.stock`,
       );
       expect(rows[0].stock).toBe(21);
@@ -228,7 +228,7 @@ describe('Inventario (e2e)', () => {
       // Fechas fijas para que la prueba no dependa del día en que se ejecuta.
       // 2026-10-28 03:30 UTC = 2026-10-27 22:30 en Lima.
       await pool.query(
-        `UPDATE movimiento_inventario
+        `UPDATE movimientos_inventario
          SET fecha = CASE id WHEN 1 THEN '2026-10-28T03:30:00Z'::timestamptz
                              ELSE '2026-10-20T12:00:00Z'::timestamptz END`,
       );

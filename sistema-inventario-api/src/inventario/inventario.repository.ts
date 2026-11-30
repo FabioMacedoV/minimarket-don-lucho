@@ -27,16 +27,18 @@ export class InventarioRepository {
 
   async registrar(
     movimiento: MovimientoInventario,
+    idUsuario: number,
     db: Consultable = this.pool,
   ): Promise<MovimientoInventario> {
     const { rows } = await db.query<{ id: number; fecha: Date }>(
-      `INSERT INTO movimiento_inventario (producto_id, tipo, cantidad, venta_id)
-       VALUES ($1, $2, $3, $4) RETURNING id, fecha`,
+      `INSERT INTO movimientos_inventario (id_producto, tipo, cantidad, id_venta, id_usuario)
+       VALUES ($1, $2, $3, $4, $5) RETURNING id, fecha`,
       [
         movimiento.productoId,
         movimiento.tipo,
         movimiento.cantidad,
         movimiento.ventaId,
+        idUsuario,
       ],
     );
     movimiento.confirmarGuardado(rows[0].id, rows[0].fecha);
@@ -53,7 +55,7 @@ export class InventarioRepository {
     const parametro = (valor: unknown) => `$${valores.push(valor)}`;
 
     if (filtro.productoId !== undefined) {
-      condiciones.push(`m.producto_id = ${parametro(filtro.productoId)}`);
+      condiciones.push(`m.id_producto = ${parametro(filtro.productoId)}`);
     }
     if (filtro.tipo) {
       condiciones.push(`m.tipo = ${parametro(filtro.tipo)}`);
@@ -65,10 +67,10 @@ export class InventarioRepository {
     const limite = parametro(filtro.limite ?? LIMITE_MOVIMIENTOS_POR_DEFECTO);
 
     const { rows } = await db.query<FilaMovimiento>(
-      `SELECT m.id, m.producto_id, m.tipo, m.cantidad, m.fecha, m.venta_id,
+      `SELECT m.id, m.id_producto, m.tipo, m.cantidad, m.fecha, m.id_venta,
               p.codigo AS producto_codigo, p.nombre AS producto_nombre
-       FROM movimiento_inventario m
-       JOIN producto p ON p.id = m.producto_id
+       FROM movimientos_inventario m
+       JOIN productos p ON p.id = m.id_producto
        ${where}
        ORDER BY m.fecha DESC, m.id DESC
        LIMIT ${limite}`,

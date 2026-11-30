@@ -46,6 +46,10 @@ class RepositorioEnMemoria {
 describe('ProductosService', () => {
   let repositorio: RepositorioEnMemoria;
   let servicio: ProductosService;
+  // Toda operación queda auditada con el usuario que la registra (id_usuario).
+  const ID_OPERADOR = 1;
+  const crearComo = (dto: Parameters<ProductosService['crear']>[0]) =>
+    servicio.crear(dto, ID_OPERADOR);
 
   beforeEach(() => {
     repositorio = new RepositorioEnMemoria();
@@ -55,7 +59,7 @@ describe('ProductosService', () => {
   });
 
   it('crea un producto con stock 0 y le asigna id', async () => {
-    const p = await servicio.crear({
+    const p = await crearComo({
       codigo: 'AGUA',
       nombre: 'Agua',
       precio: 2,
@@ -66,16 +70,16 @@ describe('ProductosService', () => {
   });
 
   it('rechaza un código duplicado', async () => {
-    await servicio.crear({ codigo: 'AGUA', nombre: 'Agua', precio: 2 });
+    await crearComo({ codigo: 'AGUA', nombre: 'Agua', precio: 2 });
     await expect(
-      servicio.crear({ codigo: ' AGUA ', nombre: 'Otra', precio: 3 }),
+      crearComo({ codigo: ' AGUA ', nombre: 'Otra', precio: 3 }),
     ).rejects.toThrow(/Ya existe un producto con el código "AGUA"/);
     expect(repositorio.productos.size).toBe(1);
   });
 
   it('rechaza un precio negativo sin guardar nada', async () => {
     await expect(
-      servicio.crear({ codigo: 'X', nombre: 'X', precio: -1 }),
+      crearComo({ codigo: 'X', nombre: 'X', precio: -1 }),
     ).rejects.toThrow(ReglaNegocioError);
     expect(repositorio.productos.size).toBe(0);
   });
@@ -85,7 +89,7 @@ describe('ProductosService', () => {
   });
 
   it('actualiza solo los campos enviados', async () => {
-    await servicio.crear({
+    await crearComo({
       codigo: 'A',
       nombre: 'Arroz',
       precio: 4,
@@ -98,14 +102,14 @@ describe('ProductosService', () => {
   });
 
   it('actualizar con valores inválidos lanza ReglaNegocioError', async () => {
-    await servicio.crear({ codigo: 'A', nombre: 'Arroz', precio: 4 });
+    await crearComo({ codigo: 'A', nombre: 'Arroz', precio: 4 });
     await expect(servicio.actualizar(1, { stockMinimo: -3 })).rejects.toThrow(
       ReglaNegocioError,
     );
   });
 
   it('desactiva en lugar de borrar y oculta del listado por defecto', async () => {
-    await servicio.crear({ codigo: 'A', nombre: 'Arroz', precio: 4 });
+    await crearComo({ codigo: 'A', nombre: 'Arroz', precio: 4 });
     await servicio.desactivar(1);
     expect(await servicio.listar()).toHaveLength(0);
     expect(await servicio.listar({ incluirInactivos: true })).toHaveLength(1);
@@ -113,23 +117,23 @@ describe('ProductosService', () => {
   });
 
   it('reactiva un producto desactivado', async () => {
-    await servicio.crear({ codigo: 'A', nombre: 'Arroz', precio: 4 });
+    await crearComo({ codigo: 'A', nombre: 'Arroz', precio: 4 });
     await servicio.desactivar(1);
     const p = await servicio.activar(1);
     expect(p.activo).toBe(true);
   });
 
   it('lista solo los productos activos con stock bajo', async () => {
-    await servicio.crear({
+    await crearComo({
       codigo: 'A',
       nombre: 'Arroz',
       precio: 4,
       stockMinimo: 5,
     });
-    await servicio.crear({ codigo: 'B', nombre: 'Azúcar', precio: 3 });
+    await crearComo({ codigo: 'B', nombre: 'Azúcar', precio: 3 });
     const b = await servicio.obtener(2);
     b.aumentarStock(10);
-    await servicio.crear({
+    await crearComo({
       codigo: 'C',
       nombre: 'Café',
       precio: 9,

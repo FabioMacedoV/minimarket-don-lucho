@@ -18,11 +18,11 @@ export interface DatosMovimiento {
 /** Fila tal como la devuelve `pg`. */
 export interface FilaMovimiento {
   id: number;
-  producto_id: number;
+  id_producto: number;
   tipo: TipoMovimiento;
   cantidad: number;
   fecha: Date;
-  venta_id: number | null;
+  id_venta: number | null;
   producto_codigo?: string;
   producto_nombre?: string;
 }
@@ -97,11 +97,11 @@ export class MovimientoInventario {
   static desdeFila(fila: FilaMovimiento): MovimientoInventario {
     return new MovimientoInventario({
       id: fila.id,
-      productoId: fila.producto_id,
+      productoId: fila.id_producto,
       tipo: fila.tipo,
       cantidad: fila.cantidad,
       fecha: fila.fecha,
-      ventaId: fila.venta_id,
+      ventaId: fila.id_venta,
       productoCodigo: fila.producto_codigo,
       productoNombre: fila.producto_nombre,
     });
