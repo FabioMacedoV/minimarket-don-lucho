@@ -34,7 +34,7 @@ npm run crear-admin -- <usuario> "<nombre completo>" <contraseña>   # primer ad
 - Tests con **Vitest** (no Jest), `globals: true`. Lint con **oxlint** (`no-floating-promises: error`).
 - Prettier: `singleQuote`, `trailingComma: all`.
 - TypeScript `strict`, `strictPropertyInitialization: false`, decoradores + `emitDecoratorMetadata`.
-- Variables de entorno (`.env`, plantilla en `.env.example`): `DATABASE_URL` (postgres), `PORT` (def. 3000), `FRONTEND_URL` (def. `http://localhost:4200`, usado en CORS), `JWT_SECRET` (**obligatorio**, ≥32 caracteres; la API no arranca sin él), `JWT_EXPIRA` (def. `8h`). No commitear `.env`.
+- Variables de entorno (`.env`, plantilla en `.env.example`): `DATABASE_URL` (postgres), `PORT` (def. 3000), `FRONTEND_URL` (def. `http://localhost:4200`; lista separada por comas de orígenes CORS), `JWT_SECRET` (**obligatorio**, ≥32 caracteres; la API no arranca sin él), `JWT_EXPIRA` (def. `8h`). No commitear `.env`.
 
 ### Arquitectura
 Módulo por feature: `categorias/`, `productos/`, `inventario/`, `ventas/`, cada uno con `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts`, entidad (`producto.ts`, `venta.ts`, `detalle-venta.ts`, `movimiento-inventario.ts`) y `dto/`.
@@ -45,6 +45,7 @@ Módulo por feature: `categorias/`, `productos/`, `inventario/`, `ventas/`, cada
 - `common/regla-negocio.error.ts` (`ReglaNegocioError`) + `regla-negocio.filter.ts`: errores de regla de negocio (ej. stock insuficiente) se lanzan desde el service y el filtro global los traduce a respuesta HTTP.
 - `AppModule` importa `ConfigModule` (global; carga `.env`, o `.env.test` si `NODE_ENV=test`), `DatabaseModule` y los módulos de feature, y registra globalmente `ValidationPipe({ whitelist: true, transform: true })` y el filtro. Los DTOs usan `class-validator` / `class-transformer` y viven en `dto/x.dto.ts`.
 - Todas las rutas llevan el prefijo `/api` (ej. `http://localhost:3000/api/productos`).
+- `configurarApp`: quita `X-Powered-By`, registra cada petición (`common/registro-peticiones.middleware.ts`: método, ruta sin query, estado y ms; nunca cuerpos ni cabeceras; silencioso con `NODE_ENV=test`) y CORS solo para `origenesPermitidos()`. `main.ts` activa `enableShutdownHooks` y `DatabaseModule` cierra el pool al apagar.
 - `ReglaNegocioFilter`: `ReglaNegocioError` → 422 `{ statusCode, message }`; `HttpException` se respeta; cualquier otro error → 500 genérico (se registra en log).
 
 ### Dominio orientado a objetos
@@ -106,7 +107,7 @@ npm run serve:ssr:sistema-inventario-web   # servir build SSR
 
 ### Convenciones a seguir
 - Usar `inject()` en vez de constructor; `signal`/`computed` para estado; control flow `@if`/`@for` en plantillas.
-- Acceso a la API vía servicios con `HttpClient`; URL base de la API en un solo lugar, `src/environments/environment.ts` (`apiUrl`, por defecto `http://localhost:3000/api`). `provideHttpClient(withFetch())` ya está configurado.
+- Acceso a la API vía servicios con `HttpClient`; URL base de la API en un solo lugar: `src/environments/environment.ts` (**producción**, la API de Render) y `environment.development.ts` (`http://localhost:3000/api`, lo usa `ng serve` vía `fileReplacements`). `provideHttpClient(withFetch())` ya está configurado.
 - Organizar por feature (`productos`, `inventario`, `ventas`) con rutas lazy (`loadComponent`/`loadChildren`).
 - Cuidado con SSR: no usar `window`/`localStorage` directamente sin guardas (`isPlatformBrowser`).
 
