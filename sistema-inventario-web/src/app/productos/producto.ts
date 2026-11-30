@@ -10,6 +10,9 @@ export interface ProductoApi {
   stockMinimo: number;
   activo: boolean;
   stockBajo: boolean;
+  idCategoria: number | null;
+  /** Nombre de la categoría, o `null` si no tiene. */
+  categoria: string | null;
 }
 
 export interface DatosNuevoProducto {
@@ -17,6 +20,7 @@ export interface DatosNuevoProducto {
   nombre: string;
   precio: number;
   stockMinimo?: number;
+  idCategoria?: number | null;
 }
 
 /** El código y el stock no se editan: el stock cambia solo con movimientos de inventario. */
@@ -24,6 +28,8 @@ export interface DatosEdicionProducto {
   nombre?: string;
   precio?: number;
   stockMinimo?: number;
+  /** `null` quita la categoría. */
+  idCategoria?: number | null;
 }
 
 export class Producto {
@@ -35,6 +41,8 @@ export class Producto {
     readonly stock: number,
     readonly stockMinimo: number,
     readonly activo: boolean,
+    readonly idCategoria: number | null = null,
+    readonly categoria: string | null = null,
   ) {}
 
   static desdeApi(datos: ProductoApi): Producto {
@@ -46,6 +54,8 @@ export class Producto {
       datos.stock,
       datos.stockMinimo,
       datos.activo,
+      datos.idCategoria ?? null,
+      datos.categoria ?? null,
     );
   }
 

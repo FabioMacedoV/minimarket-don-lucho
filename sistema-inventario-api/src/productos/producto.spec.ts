@@ -173,6 +173,8 @@ describe('Producto', () => {
         stockMinimo: 2,
         activo: true,
         stockBajo: true,
+        idCategoria: null,
+        categoria: null,
       });
     });
   });

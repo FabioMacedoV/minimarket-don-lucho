@@ -35,4 +35,10 @@ export class ActualizarProductoDto {
   @IsInt({ message: 'El stock mínimo debe ser un número entero' })
   @Min(0, { message: 'El stock mínimo no puede ser negativo' })
   stockMinimo?: number;
+
+  /** `null` deja el producto sin categoría. */
+  @IsOptional()
+  @IsInt({ message: 'La categoría debe indicarse con su id numérico' })
+  @Min(1, { message: 'La categoría indicada no es válida' })
+  idCategoria?: number | null;
 }

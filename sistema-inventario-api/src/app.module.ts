@@ -3,6 +3,7 @@ import { Module, ValidationPipe } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
 import { ReglaNegocioFilter } from './common/regla-negocio.filter.js';
 import { AuthModule } from './auth/auth.module.js';
+import { CategoriasModule } from './categorias/categorias.module.js';
 import { DatabaseModule } from './database/database.module.js';
 import { ProductosModule } from './productos/productos.module.js';
 import { InventarioModule } from './inventario/inventario.module.js';
@@ -18,6 +19,7 @@ import { VentasModule } from './ventas/ventas.module.js';
     DatabaseModule,
     UsuariosModule,
     AuthModule,
+    CategoriasModule,
     ProductosModule,
     InventarioModule,
     VentasModule,
@@ -30,4 +32,8 @@ import { VentasModule } from './ventas/ventas.module.js';
     { provide: APP_FILTER, useClass: ReglaNegocioFilter },
   ],
 })
+/**
+ * Módulo raíz: carga la configuración (`.env`), la conexión a PostgreSQL y los
+ * módulos de negocio, y registra globalmente la validación de DTOs y el filtro de errores.
+ */
 export class AppModule {}

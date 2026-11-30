@@ -1,6 +1,8 @@
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { Rol } from '../auth/rol';
+import { Categoria } from '../categorias/categoria';
+import { CategoriasService } from '../categorias/categorias.service';
 import { SesionService } from '../auth/sesion.service';
 import { mensajeDeError } from '../core/errores';
 import { Producto } from './producto';
@@ -17,6 +19,7 @@ const PATRON_ENTERO = /^\d+$/;
 })
 export class ProductosPagina implements OnInit {
   private readonly servicio = inject(ProductosService);
+  private readonly servicioCategorias = inject(CategoriasService);
 
   /** Todos ven el catálogo; solo el rol de inventario (y el administrador) lo modifica. */
   protected readonly puedeModificar = inject(SesionService).puede(Rol.INVENTARIO);
@@ -29,19 +32,39 @@ export class ProductosPagina implements OnInit {
 
   protected readonly busqueda = signal('');
   protected readonly incluirInactivos = signal(false);
+  /** Filtro de categoría en pantalla: '' = todas, 'sin' = sin categoría, o el nombre. */
+  protected readonly filtroCategoria = signal('');
+  /** Categorías activas para el formulario; se piden al abrirlo por primera vez. */
+  protected readonly categoriasAsignables = signal<readonly Categoria[] | null>(null);
 
   protected readonly formularioAbierto = signal(false);
   protected readonly editando = signal<Producto | null>(null);
   protected readonly guardando = signal(false);
   protected readonly errorFormulario = signal<string | null>(null);
 
-  /** La búsqueda filtra en pantalla: el catálogo de una bodega es pequeño. */
+  /** Nombres de las categorías presentes en el listado, para el filtro. */
+  protected readonly categoriasDelListado = computed(() =>
+    [
+      ...new Set(
+        this.productos()
+          .map((p) => p.categoria)
+          .filter((c): c is string => !!c),
+      ),
+    ].sort(),
+  );
+
+  /** La búsqueda y el filtro se aplican en pantalla: el catálogo de un minimarket es pequeño. */
   protected readonly visibles = computed(() => {
     const texto = this.busqueda().trim().toLowerCase();
-    if (!texto) return this.productos();
-    return this.productos().filter(
-      (p) => p.codigo.toLowerCase().includes(texto) || p.nombre.toLowerCase().includes(texto),
-    );
+    const categoria = this.filtroCategoria();
+    return this.productos().filter((p) => {
+      const coincideTexto =
+        !texto || p.codigo.toLowerCase().includes(texto) || p.nombre.toLowerCase().includes(texto);
+      const coincideCategoria =
+        categoria === '' ||
+        (categoria === 'sin' ? p.categoria === null : p.categoria === categoria);
+      return coincideTexto && coincideCategoria;
+    });
   });
 
   protected readonly formulario = new FormGroup({
@@ -63,6 +86,8 @@ export class ProductosPagina implements OnInit {
       Validators.min(0),
       Validators.pattern(PATRON_ENTERO),
     ]),
+    /** '' = sin categoría; si no, el id como texto (valor del <select>). */
+    idCategoria: new FormControl('', { nonNullable: true }),
   });
 
   ngOnInit(): void {
@@ -93,7 +118,14 @@ export class ProductosPagina implements OnInit {
     this.editando.set(null);
     this.errorFormulario.set(null);
     this.mensaje.set(null);
-    this.formulario.reset({ codigo: '', nombre: '', precio: null, stockMinimo: 0 });
+    this.formulario.reset({
+      codigo: '',
+      nombre: '',
+      precio: null,
+      stockMinimo: 0,
+      idCategoria: '',
+    });
+    this.cargarCategoriasAsignables();
     this.formulario.controls.codigo.enable();
     this.formularioAbierto.set(true);
   }
@@ -107,7 +139,9 @@ export class ProductosPagina implements OnInit {
       nombre: producto.nombre,
       precio: Number(producto.precio),
       stockMinimo: producto.stockMinimo,
+      idCategoria: producto.idCategoria === null ? '' : String(producto.idCategoria),
     });
+    this.cargarCategoriasAsignables();
     // El código identifica al producto y no se modifica.
     this.formulario.controls.codigo.disable();
     this.formularioAbierto.set(true);
@@ -124,7 +158,14 @@ export class ProductosPagina implements OnInit {
       this.formulario.markAllAsTouched();
       return;
     }
-    const { codigo, nombre, precio, stockMinimo } = this.formulario.getRawValue();
+    const {
+      codigo,
+      nombre,
+      precio,
+      stockMinimo,
+      idCategoria: categoriaElegida,
+    } = this.formulario.getRawValue();
+    const idCategoria = categoriaElegida === '' ? null : Number(categoriaElegida);
     const editado = this.editando();
     this.guardando.set(true);
     this.errorFormulario.set(null);
@@ -134,8 +175,15 @@ export class ProductosPagina implements OnInit {
           nombre,
           precio: precio!,
           stockMinimo: stockMinimo!,
+          idCategoria,
         })
-      : this.servicio.crear({ codigo, nombre, precio: precio!, stockMinimo: stockMinimo! });
+      : this.servicio.crear({
+          codigo,
+          nombre,
+          precio: precio!,
+          stockMinimo: stockMinimo!,
+          ...(idCategoria === null ? {} : { idCategoria }),
+        });
 
     operacion.subscribe({
       next: (producto) => {
@@ -170,6 +218,16 @@ export class ProductosPagina implements OnInit {
         this.cargar();
       },
       error: (e) => this.errorAccion.set(mensajeDeError(e, 'No se pudo cambiar el estado')),
+    });
+  }
+
+  /** Pide una sola vez las categorías activas para el desplegable del formulario. */
+  private cargarCategoriasAsignables(): void {
+    if (this.categoriasAsignables() !== null) return;
+    this.servicioCategorias.listar().subscribe({
+      next: (lista) => this.categoriasAsignables.set(lista.filter((c) => c.esAsignable())),
+      // Sin categorías el producto se puede guardar igual ("Sin categoría").
+      error: () => this.categoriasAsignables.set([]),
     });
   }
 

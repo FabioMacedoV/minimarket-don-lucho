@@ -1,5 +1,6 @@
 import { IsInt, Min } from 'class-validator';
 
+/** Cuerpo de `POST /api/inventario/entradas`. */
 export class CrearEntradaDto {
   @IsInt({ message: 'El producto debe indicarse con su id (número entero)' })
   @Min(1, { message: 'El producto debe indicarse con su id (número entero)' })

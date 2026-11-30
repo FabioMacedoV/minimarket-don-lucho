@@ -13,6 +13,7 @@ import {
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+/** Cuerpo de `POST /api/productos`. El stock no se envía: nace en 0. */
 export class CrearProductoDto {
   @Transform(recortar)
   @IsString({ message: 'El código debe ser texto' })
@@ -38,4 +39,9 @@ export class CrearProductoDto {
   @IsInt({ message: 'El stock mínimo debe ser un número entero' })
   @Min(0, { message: 'El stock mínimo no puede ser negativo' })
   stockMinimo?: number;
+
+  @IsOptional()
+  @IsInt({ message: 'La categoría debe indicarse con su id numérico' })
+  @Min(1, { message: 'La categoría indicada no es válida' })
+  idCategoria?: number | null;
 }

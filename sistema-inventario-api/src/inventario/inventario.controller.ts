@@ -10,6 +10,7 @@ import {
 } from './inventario.service.js';
 import type { MovimientoInventario } from './movimiento-inventario.js';
 
+/** Rutas de inventario (`/api/inventario`), solo rol INVENTARIO (y administrador). */
 @Controller('inventario')
 @Roles(Rol.INVENTARIO)
 export class InventarioController {

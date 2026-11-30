@@ -10,11 +10,13 @@ import { Usuario } from '../usuarios/usuario.js';
 import { UsuariosService } from '../usuarios/usuarios.service.js';
 import { LimitadorIntentos } from './limitador-intentos.js';
 
+/** Respuesta de un inicio de sesión correcto. */
 export interface SesionIniciada {
   token: string;
   usuario: ReturnType<Usuario['toJSON']>;
 }
 
+/** Inicio de sesión: verifica credenciales, limita intentos y emite el JWT. */
 @Injectable()
 export class AuthService {
   private readonly limitador = new LimitadorIntentos();
@@ -28,6 +30,15 @@ export class AuthService {
     private readonly jwt: JwtService,
   ) {}
 
+  /**
+   * Valida las credenciales y emite un token firmado que solo contiene el id (`sub`).
+   * Usa el mismo mensaje para usuario inexistente, clave incorrecta o cuenta inactiva.
+   * @param nombreUsuario Nombre de usuario (no distingue mayúsculas).
+   * @param clave Contraseña en texto plano (nunca se guarda ni se registra).
+   * @returns Token y datos públicos del usuario.
+   * @throws {UnauthorizedException} Si las credenciales no son válidas.
+   * @throws {HttpException} 429 tras 5 intentos fallidos en 15 minutos.
+   */
   async iniciarSesion(
     nombreUsuario: string,
     clave: string,
@@ -56,6 +67,7 @@ export class AuthService {
     return { token, usuario: usuario.toJSON() };
   }
 
+  /** Hash fijo para comparar cuando el usuario no existe y así no delatarlo por el tiempo de respuesta. */
   private relleno(): Promise<string> {
     this.hashDeRelleno ??= this.hasheador.hashear('relleno-sin-uso');
     return this.hashDeRelleno;

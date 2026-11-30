@@ -6,6 +6,7 @@ import {
   type TipoMovimiento,
 } from '../movimiento-inventario.js';
 
+/** Parámetros de `GET /api/inventario/movimientos`. */
 export class ListarMovimientosQuery extends RangoFechasQuery {
   @IsOptional()
   @Type(() => Number)

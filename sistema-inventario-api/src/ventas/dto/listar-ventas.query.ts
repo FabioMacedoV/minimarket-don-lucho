@@ -2,6 +2,7 @@ import { Type } from 'class-transformer';
 import { IsInt, IsOptional, Max, Min } from 'class-validator';
 import { RangoFechasQuery } from '../../common/rango-fechas.js';
 
+/** Parámetros de `GET /api/ventas`. */
 export class ListarVentasQuery extends RangoFechasQuery {
   @IsOptional()
   @Type(() => Number)

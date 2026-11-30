@@ -8,10 +8,17 @@ const COLUMNAS =
   'id, nombre_usuario, nombre_completo, rol, clave_hash, estado, creado_el';
 const CODIGO_VIOLACION_UNICA = '23505';
 
+/** Capa de persistencia de `usuarios`: SQL parametrizado, sin reglas de negocio. */
 @Injectable()
 export class UsuariosRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
 
+  /**
+   * Inserta el usuario y le asigna id.
+   * @param usuario Entidad validada.
+   * @param idUsuarioCreador Administrador que lo crea (`null` para el primero).
+   * @throws {ReglaNegocioError} Si el nombre de usuario ya existe.
+   */
   async crear(
     usuario: Usuario,
     idUsuarioCreador: number | null = null,
@@ -41,6 +48,7 @@ export class UsuariosRepository {
     }
   }
 
+  /** @returns El usuario o `null`. */
   async buscarPorId(id: number): Promise<Usuario | null> {
     const { rows } = await this.pool.query<FilaUsuario>(
       `SELECT ${COLUMNAS} FROM usuarios WHERE id = $1`,
@@ -49,6 +57,10 @@ export class UsuariosRepository {
     return rows[0] ? Usuario.desdeFila(rows[0]) : null;
   }
 
+  /**
+   * @param nombreUsuario Ya normalizado (minúsculas).
+   * @returns El usuario o `null`.
+   */
   async buscarPorNombreUsuario(nombreUsuario: string): Promise<Usuario | null> {
     const { rows } = await this.pool.query<FilaUsuario>(
       `SELECT ${COLUMNAS} FROM usuarios WHERE nombre_usuario = $1`,
@@ -57,6 +69,7 @@ export class UsuariosRepository {
     return rows[0] ? Usuario.desdeFila(rows[0]) : null;
   }
 
+  /** @returns Todos los usuarios, ordenados por nombre de usuario. */
   async listar(): Promise<Usuario[]> {
     const { rows } = await this.pool.query<FilaUsuario>(
       `SELECT ${COLUMNAS} FROM usuarios ORDER BY nombre_usuario`,

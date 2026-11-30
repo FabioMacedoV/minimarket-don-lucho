@@ -5,7 +5,7 @@ Monorepo informal (sin git en la raíz; cada proyecto tiene su propio repositori
 - `sistema-inventario-api/` — Backend NestJS 12 + PostgreSQL (`pg` directo, sin ORM).
 - `sistema-inventario-web/` — Frontend Angular 22 (standalone, signals, SSR) + Tailwind 4.
 
-Estado: **proyecto base completo** — backend y frontend de productos, inventario y ventas implementados y probados. **Login con roles implementado** (administrador, ventas, inventario). Pendiente: ajustes del usuario (el negocio pasa de bodega a supermercado), despliegue gratuito. Actualizar este archivo cuando se definan nuevas convenciones.
+Negocio: **Minimarket Don Lucho** (antes "Bodega"). Repositorio único (monorepo git en la raíz, ramas `main`/`develop`/`feature/*`, commits semánticos). Implementado y probado: productos, **categorías**, inventario, ventas, login con roles. Pendiente: seguridad (Argon2id, helmet), JSDoc completo, despliegue gratuito (Neon + Render). Actualizar este archivo cuando se definan nuevas convenciones.
 
 ## Idioma y nomenclatura
 
@@ -37,7 +37,7 @@ npm run crear-admin -- <usuario> "<nombre completo>" <contraseña>   # primer ad
 - Variables de entorno (`.env`, plantilla en `.env.example`): `DATABASE_URL` (postgres), `PORT` (def. 3000), `FRONTEND_URL` (def. `http://localhost:4200`, usado en CORS), `JWT_SECRET` (**obligatorio**, ≥32 caracteres; la API no arranca sin él), `JWT_EXPIRA` (def. `8h`). No commitear `.env`.
 
 ### Arquitectura
-Módulo por feature: `productos/`, `inventario/`, `ventas/`, cada uno con `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts`, entidad (`producto.ts`, `venta.ts`, `detalle-venta.ts`, `movimiento-inventario.ts`) y `dto/`.
+Módulo por feature: `categorias/`, `productos/`, `inventario/`, `ventas/`, cada uno con `*.module.ts`, `*.controller.ts`, `*.service.ts`, `*.repository.ts`, entidad (`producto.ts`, `venta.ts`, `detalle-venta.ts`, `movimiento-inventario.ts`) y `dto/`.
 
 - **Controller** → solo HTTP/validación; **Service** → reglas de negocio; **Repository** → SQL puro con `pg`.
 - `database/database.module.ts`: módulo `@Global` que provee el `pg.Pool` con el token `PG_POOL` (inyectar con `@Inject(PG_POOL)`).
@@ -70,7 +70,7 @@ Módulo por feature: `productos/`, `inventario/`, `ventas/`, cada uno con `*.mod
 - Tabla `usuarios` (`nombre_usuario` único, `rol`, `clave_hash`, `estado`, `id_usuario` = admin que la creó, NULL para el primero). Roles: `ADMINISTRADOR`, `VENTAS`, `INVENTARIO` (`usuarios/rol.ts`).
 - `Usuario` (entidad POO, `usuarios/usuario.ts`): valida en el constructor, `puedeAccederA(roles)` (el administrador accede a todo), `toJSON()` **nunca** expone el hash. Contraseñas con `scrypt` (`HasheadorClave`, sin dependencias nuevas); 8–128 caracteres.
 - `AccesoGuard` es **global** (`APP_GUARD` en `AuthModule`): toda ruta exige token JWT (`Authorization: Bearer`), salvo las marcadas `@Publico()`. `@Roles(Rol.X)` restringe por rol (en método o clase); sin `@Roles`, basta con tener sesión. El guard consulta al usuario en la BD en cada petición: una cuenta desactivada pierde acceso al instante. El token solo lleva `sub` (id).
-- Permisos: **productos** GET → cualquier sesión, escritura → INVENTARIO; **inventario** → INVENTARIO; **ventas** → VENTAS; **usuarios** → solo ADMINISTRADOR. Toda ruta nueva debe decidir su rol.
+- Permisos: **categorías** y **productos** GET → cualquier sesión, escritura → INVENTARIO; **inventario** → INVENTARIO; **ventas** → VENTAS; **usuarios** → solo ADMINISTRADOR. Toda ruta nueva debe decidir su rol.
 - `POST /api/auth/login` `{ usuario, clave }` → `{ token, usuario }` (mismo mensaje para usuario inexistente, clave mala o cuenta inactiva; 5 fallos por usuario → 429 durante 15 min, en memoria). `GET /api/auth/yo`. Gestión (solo admin): `POST/GET /api/usuarios`, `PATCH /api/usuarios/:id/desactivar|activar|clave`; nadie puede desactivar su propia cuenta.
 - Primer administrador: `npm run crear-admin -- usuario "Nombre" clave` (usa `node --env-file=.env`, es decir, la base del `.env`).
 - e2e: `test/sesion.ts` (`tokenDe(app, rol)` reutiliza el usuario si existe —no lo borra— y le restablece la clave; `conSesion(servidor, token)`); los e2e existentes usan un token de administrador. La tabla `usuarios` no se trunca entre pruebas.
@@ -128,3 +128,10 @@ npm run serve:ssr:sistema-inventario-web   # servir build SSR
 - Mantener el contrato API ↔ frontend alineado: al cambiar un DTO del backend, actualizar el modelo/servicio del frontend.
 - No añadir dependencias nuevas sin necesidad; preferir lo que ya está en el stack.
 - Escribir tests (`*.spec.ts`) junto al código para lógica de negocio (sobre todo ventas e inventario).
+
+### Categorías
+- `Categoria` (entidad POO, `categorias/categoria.ts`): nombre 1–60 (único sin distinguir mayúsculas, índice `uq_categorias_nombre` sobre `lower(nombre)`), descripción opcional ≤200 (vacía → `null`), se desactiva, no se borra.
+- `CategoriasService.obtenerAsignable(id)` exige que exista y esté activa (lanza `ReglaNegocioError`); `ProductosService` la usa al crear/editar. `ProductosModule` importa `CategoriasModule`.
+- Producto: `id_categoria` opcional; el JSON del producto incluye `idCategoria` y `categoria` (nombre, vía `LEFT JOIN`). En el PATCH, `idCategoria: null` la quita. Por el LEFT JOIN, el bloqueo es `FOR UPDATE OF p`.
+- Rutas: `GET /api/categorias?incluirInactivas=true`, `GET /api/categorias/:id`, `POST`, `PATCH /:id`, `PATCH /:id/desactivar|activar`. `GET /api/productos?idCategoria=`.
+- Web: pantalla `categorias/` (rol INVENTARIO); en productos, columna y filtro por categoría (en pantalla) y `<select>` en el formulario que pide las categorías activas al abrirse por primera vez.

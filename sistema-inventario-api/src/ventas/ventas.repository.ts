@@ -6,6 +6,7 @@ import type { Consultable } from '../database/transaccion.js';
 import type { FilaDetalleVenta } from './detalle-venta.js';
 import { Venta, type FilaVenta } from './venta.js';
 
+/** Filtros del listado de ventas. */
 export interface FiltroVentas {
   /** Fecha local del negocio, formato AAAA-MM-DD, inclusive. */
   desde?: string;
@@ -14,6 +15,7 @@ export interface FiltroVentas {
   limite?: number;
 }
 
+/** Totales del filtro completo (sin aplicar el límite de filas). */
 export interface ResumenVentas {
   cantidadVentas: number;
   /** Suma de los totales de todas las ventas del filtro (sin aplicar el límite). */
@@ -27,6 +29,7 @@ const SELECT_DETALLES = `SELECT d.id, d.id_venta, d.id_producto, d.cantidad, d.p
                          FROM detalles_ventas d
                          JOIN productos p ON p.id = d.id_producto`;
 
+/** Capa de persistencia de `ventas` y `detalles_ventas`. */
 @Injectable()
 export class VentasRepository {
   constructor(@Inject(PG_POOL) private readonly pool: Pool) {}
@@ -58,6 +61,7 @@ export class VentasRepository {
     return venta;
   }
 
+  /** @returns La venta con sus detalles o `null`. */
   async buscarPorId(
     id: number,
     db: Consultable = this.pool,
@@ -104,6 +108,7 @@ export class VentasRepository {
     );
   }
 
+  /** @returns Cantidad de ventas y total vendido del filtro. */
   async resumir(
     filtro: FiltroVentas = {},
     db: Consultable = this.pool,

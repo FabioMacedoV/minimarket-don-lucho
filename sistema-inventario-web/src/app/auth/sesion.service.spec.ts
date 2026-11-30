@@ -12,7 +12,7 @@ describe('SesionService', () => {
   /** El servicio lee el token guardado al crearse, así que se crea después de preparar el almacén. */
   const crear = (tokenGuardado?: string) => {
     localStorage.clear();
-    if (tokenGuardado) localStorage.setItem('bodega.token', tokenGuardado);
+    if (tokenGuardado) localStorage.setItem('minimarket.token', tokenGuardado);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting()],
     });
@@ -40,7 +40,7 @@ describe('SesionService', () => {
       expect(sesion.usuario()?.rol).toBe(Rol.INVENTARIO);
       expect(sesion.autenticado()).toBe(true);
       expect(sesion.token).toBe('jwt-123');
-      expect(localStorage.getItem('bodega.token')).toBe('jwt-123');
+      expect(localStorage.getItem('minimarket.token')).toBe('jwt-123');
     });
 
     it('con credenciales incorrectas no abre sesión y propaga el error', () => {
@@ -93,7 +93,7 @@ describe('SesionService', () => {
 
       expect(resultado).toBeNull();
       expect(sesion.token).toBeNull();
-      expect(localStorage.getItem('bodega.token')).toBeNull();
+      expect(localStorage.getItem('minimarket.token')).toBeNull();
     });
   });
 
@@ -105,7 +105,7 @@ describe('SesionService', () => {
     expect(sesion.usuario()).toBeNull();
     expect(sesion.autenticado()).toBe(false);
     expect(sesion.token).toBeNull();
-    expect(localStorage.getItem('bodega.token')).toBeNull();
+    expect(localStorage.getItem('minimarket.token')).toBeNull();
   });
 
   describe('puede', () => {

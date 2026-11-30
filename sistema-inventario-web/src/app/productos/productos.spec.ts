@@ -1,7 +1,7 @@
 import { provideHttpClient } from '@angular/common/http';
 import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { abrirSesionComo, productoApi, urlApi } from '../../testing/muestras';
+import { abrirSesionComo, categoriaApi, productoApi, urlApi } from '../../testing/muestras';
 import { Rol } from '../auth/rol';
 import { ProductosPagina } from './productos';
 
@@ -40,6 +40,17 @@ describe('ProductosPagina', () => {
       stockMinimo: 5,
     }),
   ];
+
+  const categorias = [
+    categoriaApi({ id: 1, nombre: 'Bebidas' }),
+    categoriaApi({ id: 2, nombre: 'Abarrotes' }),
+  ];
+
+  /** Responde la carga de categorías que hace el formulario al abrirse por primera vez. */
+  const responderCategorias = (lista = categorias) => {
+    http.expectOne((r) => r.url === urlApi('/categorias') && r.method === 'GET').flush(lista);
+    fixture.detectChanges();
+  };
 
   /** Responde la carga del listado (la inicial o la posterior a una acción). */
   const responderListado = (lista = catalogo, incluirInactivos = false) => {
@@ -122,6 +133,7 @@ describe('ProductosPagina', () => {
       responderListado();
       boton('Nuevo producto').click();
       fixture.detectChanges();
+      responderCategorias();
     });
 
     it('no envía nada si el formulario es inválido y muestra qué falta', () => {
@@ -198,6 +210,7 @@ describe('ProductosPagina', () => {
       responderListado();
       boton('Editar').click();
       fixture.detectChanges();
+      responderCategorias();
     });
 
     it('carga los datos del producto y no deja cambiar el código', () => {
@@ -208,14 +221,19 @@ describe('ProductosPagina', () => {
       expect(texto()).toContain('Editar producto');
     });
 
-    it('envía solo nombre, precio y stock mínimo (nunca código ni stock)', () => {
+    it('envía nombre, precio, stock mínimo y categoría (nunca código ni stock)', () => {
       escribir('nombre', 'Agua mineral');
       escribir('precio', '2.5');
       boton('Guardar').click();
 
       const req = http.expectOne((r) => r.method === 'PATCH');
       expect(req.request.url).toBe(urlApi('/productos/1'));
-      expect(req.request.body).toEqual({ nombre: 'Agua mineral', precio: 2.5, stockMinimo: 5 });
+      expect(req.request.body).toEqual({
+        nombre: 'Agua mineral',
+        precio: 2.5,
+        stockMinimo: 5,
+        idCategoria: null,
+      });
       req.flush(productoApi({ nombre: 'Agua mineral', precio: '2.50' }));
       fixture.detectChanges();
 
@@ -223,6 +241,90 @@ describe('ProductosPagina', () => {
         'Producto "Agua mineral" actualizado',
       );
       responderListado();
+    });
+  });
+
+  describe('categorías', () => {
+    const conCategorias = [
+      productoApi({ id: 1, codigo: 'AGUA', nombre: 'Agua', idCategoria: 1, categoria: 'Bebidas' }),
+      productoApi({
+        id: 2,
+        codigo: 'ARR',
+        nombre: 'Arroz',
+        idCategoria: 2,
+        categoria: 'Abarrotes',
+      }),
+      productoApi({ id: 3, codigo: 'VELA', nombre: 'Vela' }),
+    ];
+    const elegir = (id: string, valor: string) => {
+      const select = raiz().querySelector<HTMLSelectElement>(`#${id}`)!;
+      select.value = valor;
+      select.dispatchEvent(new Event('change'));
+      fixture.detectChanges();
+    };
+
+    it('muestra la categoría de cada producto y «—» si no tiene', () => {
+      responderListado(conCategorias);
+      expect(filas()[0].textContent).toContain('Bebidas');
+      expect(filas()[2].textContent).toContain('—');
+    });
+
+    it('filtra en pantalla por categoría o por «Sin categoría»', () => {
+      responderListado(conCategorias);
+      elegir('filtroCategoria', 'Abarrotes');
+      expect(filas().map((f) => f.getAttribute('data-producto'))).toEqual(['ARR']);
+      elegir('filtroCategoria', 'sin');
+      expect(filas().map((f) => f.getAttribute('data-producto'))).toEqual(['VELA']);
+      elegir('filtroCategoria', '');
+      expect(filas()).toHaveLength(3);
+    });
+
+    it('el formulario ofrece solo las categorías activas y envía la elegida', () => {
+      responderListado();
+      boton('Nuevo producto').click();
+      fixture.detectChanges();
+      responderCategorias([...categorias, categoriaApi({ id: 3, nombre: 'Vieja', activo: false })]);
+      const opciones = Array.from(
+        raiz().querySelectorAll<HTMLOptionElement>('#idCategoria option'),
+      ).map((o) => o.textContent?.trim());
+      expect(opciones).toEqual(['Sin categoría', 'Bebidas', 'Abarrotes']);
+
+      escribir('codigo', 'COLA');
+      escribir('nombre', 'Gaseosa');
+      escribir('precio', '3');
+      elegir('idCategoria', '1');
+      boton('Guardar').click();
+      const req = http.expectOne((r) => r.method === 'POST');
+      expect(req.request.body).toEqual({
+        codigo: 'COLA',
+        nombre: 'Gaseosa',
+        precio: 3,
+        stockMinimo: 0,
+        idCategoria: 1,
+      });
+      req.flush(productoApi({ id: 9, codigo: 'COLA', idCategoria: 1, categoria: 'Bebidas' }));
+      fixture.detectChanges();
+      responderListado();
+    });
+
+    it('al editar preselecciona la categoría, puede quitarla y no vuelve a pedir la lista', () => {
+      responderListado(conCategorias);
+      boton('Editar').click();
+      fixture.detectChanges();
+      responderCategorias();
+      expect(raiz().querySelector<HTMLSelectElement>('#idCategoria')!.value).toBe('1');
+      elegir('idCategoria', '');
+      boton('Guardar').click();
+      const req = http.expectOne((r) => r.method === 'PATCH');
+      expect(req.request.body).toMatchObject({ idCategoria: null });
+      req.flush(productoApi());
+      fixture.detectChanges();
+      responderListado(conCategorias);
+
+      // Segunda apertura: usa las categorías ya cargadas (http.verify lo comprueba).
+      boton('Editar').click();
+      fixture.detectChanges();
+      expect(raiz().querySelector('form')).not.toBeNull();
     });
   });
 

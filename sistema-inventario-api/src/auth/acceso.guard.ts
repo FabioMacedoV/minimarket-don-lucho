@@ -28,6 +28,12 @@ export class AccesoGuard implements CanActivate {
     private readonly usuarios: UsuariosService,
   ) {}
 
+  /**
+   * @param contexto Petición en curso.
+   * @returns `true` si puede continuar.
+   * @throws {UnauthorizedException} Sin token, token vencido o cuenta desactivada.
+   * @throws {ForbiddenException} Si su rol no está entre los permitidos por `@Roles`.
+   */
   async canActivate(contexto: ExecutionContext): Promise<boolean> {
     const destinos = [contexto.getHandler(), contexto.getClass()];
     if (this.reflector.getAllAndOverride<boolean>(ES_PUBLICO, destinos)) {

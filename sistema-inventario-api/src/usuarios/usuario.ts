@@ -6,6 +6,7 @@ export const CLAVE_LONGITUD_MAXIMA = 128;
 
 const FORMATO_NOMBRE_USUARIO = /^[a-z0-9._-]{3,30}$/;
 
+/** Datos para construir un usuario. */
 export interface DatosUsuario {
   id?: number;
   nombreUsuario: string;
@@ -27,6 +28,10 @@ export interface FilaUsuario {
   creado_el: Date;
 }
 
+/**
+ * Cuenta del sistema. Encapsula sus reglas (formato del nombre de usuario, rol válido,
+ * contraseña obligatoria) y nunca expone el hash en `toJSON()`.
+ */
 export class Usuario {
   private _id?: number;
   private readonly _nombreUsuario: string;
@@ -36,6 +41,10 @@ export class Usuario {
   private _activo: boolean;
   private readonly _creadoEn?: Date;
 
+  /**
+   * @param datos Valores iniciales.
+   * @throws {ReglaNegocioError} Si algún dato no cumple las reglas.
+   */
   constructor(datos: DatosUsuario) {
     this._id = datos.id;
     this._nombreUsuario = Usuario.normalizarNombreUsuario(datos.nombreUsuario);
@@ -63,6 +72,7 @@ export class Usuario {
     this._creadoEn = datos.creadoEn;
   }
 
+  /** Reconstruye el usuario desde una fila de `usuarios`. */
   static desdeFila(fila: FilaUsuario): Usuario {
     return new Usuario({
       id: fila.id,
@@ -80,6 +90,10 @@ export class Usuario {
     return (nombreUsuario ?? '').trim().toLowerCase();
   }
 
+  /**
+   * @param clave Contraseña candidata.
+   * @throws {ReglaNegocioError} Si no tiene entre 8 y 128 caracteres.
+   */
   static validarClave(clave: string): void {
     if (
       typeof clave !== 'string' ||
@@ -120,6 +134,7 @@ export class Usuario {
     return this._rol === Rol.ADMINISTRADOR;
   }
 
+  /** Asigna el id generado por la base; solo una vez. */
   asignarId(id: number): void {
     if (this._id !== undefined) {
       throw new ReglaNegocioError('El usuario ya tiene un id asignado');
@@ -132,6 +147,7 @@ export class Usuario {
     return this.esAdministrador || rolesPermitidos.includes(this._rol);
   }
 
+  /** Bloquea el acceso de inmediato (el guard lo comprueba en cada petición). */
   desactivar(): void {
     this._activo = false;
   }
@@ -140,6 +156,7 @@ export class Usuario {
     this._activo = true;
   }
 
+  /** @param claveHash Nuevo hash (la contraseña ya validada y hasheada). */
   cambiarClaveHash(claveHash: string): void {
     if (!claveHash) {
       throw new ReglaNegocioError('El usuario necesita una contraseña');

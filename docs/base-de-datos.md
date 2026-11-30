@@ -27,7 +27,9 @@ Nube: **Neon** (PostgreSQL serverless, plan gratuito). Script: `sistema-inventar
 ```mermaid
 erDiagram
     USUARIOS ||--o{ USUARIOS : "crea"
+    USUARIOS ||--o{ CATEGORIAS : "registra"
     USUARIOS ||--o{ PRODUCTOS : "registra"
+    CATEGORIAS |o--o{ PRODUCTOS : "agrupa"
     USUARIOS ||--o{ VENTAS : "vende"
     USUARIOS ||--o{ MOVIMIENTOS_INVENTARIO : "registra"
     PRODUCTOS ||--o{ DETALLES_VENTAS : "se vende en"
@@ -46,6 +48,15 @@ erDiagram
         timestamptz actualizado_el
         integer id_usuario FK "NULL = primer admin"
     }
+    CATEGORIAS {
+        integer id PK
+        varchar nombre UK "único sin mayúsculas"
+        varchar descripcion
+        boolean estado
+        timestamptz creado_el
+        timestamptz actualizado_el
+        integer id_usuario FK
+    }
     PRODUCTOS {
         integer id PK
         varchar codigo UK
@@ -54,6 +65,7 @@ erDiagram
         integer stock
         integer stock_minimo
         boolean estado
+        integer id_categoria FK "opcional"
         timestamptz creado_el
         timestamptz actualizado_el
         integer id_usuario FK
@@ -103,6 +115,16 @@ erDiagram
 | actualizado_el | timestamptz | No | now() | trigger | Auditoría: último cambio |
 | id_usuario | integer | Sí | | FK → usuarios.id | Administrador que creó la cuenta |
 
+### categorias — agrupación comercial de productos
+| Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
+|---|---|---|---|---|---|
+| id | integer | No | identity | PK | Identificador |
+| nombre | varchar(60) | No | | UNIQUE (lower(nombre)) | Nombre visible (Bebidas, Abarrotes…) |
+| descripcion | varchar(200) | Sí | | | Texto opcional |
+| estado | boolean | No | true | | false = no se asigna a productos nuevos |
+| creado_el / actualizado_el | timestamptz | No | now() | trigger | Auditoría |
+| id_usuario | integer | No | | FK → usuarios.id | Quién la registró |
+
 ### productos — catálogo y stock actual
 | Columna | Tipo | Nulo | Por defecto | Restricción | Descripción |
 |---|---|---|---|---|---|
@@ -113,6 +135,7 @@ erDiagram
 | stock | integer | No | 0 | CHECK ≥ 0 | Unidades disponibles (solo cambia por movimientos) |
 | stock_minimo | integer | No | 0 | CHECK ≥ 0 | Umbral de reposición |
 | estado | boolean | No | true | | false = desactivado (no se vende) |
+| id_categoria | integer | Sí | | FK → categorias.id; ix_productos_id_categoria | Categoría (opcional) |
 | creado_el / actualizado_el | timestamptz | No | now() | trigger | Auditoría |
 | id_usuario | integer | No | | FK → usuarios.id | Quién registró el producto |
 
@@ -161,7 +184,7 @@ erDiagram
 1. Cuenta en <https://neon.tech> (plan Free, sin tarjeta) y un proyecto nuevo.
 2. Copiar la cadena de conexión (`postgresql://usuario:clave@ep-xxxx.neon.tech/neondb?sslmode=require`).
 3. Abrir el **SQL Editor** de Neon, pegar `schema.sql` y ejecutarlo (o `psql "CADENA" -f db/schema.sql`).
-4. Comprobar que existan `usuarios`, `productos`, `ventas`, `detalles_ventas`, `movimientos_inventario`.
+4. Comprobar que existan `usuarios`, `categorias`, `productos`, `ventas`, `detalles_ventas`, `movimientos_inventario`.
 5. Crear el primer administrador: `npm run crear-admin -- admin "Nombre Apellido" "clave-segura"` con
    esa cadena en `DATABASE_URL`.
 

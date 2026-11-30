@@ -12,6 +12,7 @@ import { CLAVE_LONGITUD_MAXIMA, CLAVE_LONGITUD_MINIMA } from '../usuario.js';
 const recortar = ({ value }: { value: unknown }) =>
   typeof value === 'string' ? value.trim() : value;
 
+/** Cuerpo de `POST /api/usuarios`. */
 export class CrearUsuarioDto {
   @Transform(recortar)
   @IsString({ message: 'El nombre de usuario debe ser texto' })

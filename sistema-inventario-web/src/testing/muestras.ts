@@ -5,6 +5,7 @@ import { Rol } from '../app/auth/rol';
 import { SesionService } from '../app/auth/sesion.service';
 import { Usuario, type UsuarioApi } from '../app/auth/usuario';
 import type { MovimientoInventarioApi } from '../app/inventario/movimiento-inventario';
+import type { CategoriaApi } from '../app/categorias/categoria';
 import type { ProductoApi } from '../app/productos/producto';
 import type { ListadoVentasApi, VentaApi } from '../app/ventas/venta';
 
@@ -19,9 +20,15 @@ export function productoApi(cambios: Partial<ProductoApi> = {}): ProductoApi {
     stock: 10,
     stockMinimo: 5,
     activo: true,
+    idCategoria: null,
+    categoria: null,
     ...cambios,
   };
   return { ...base, stockBajo: cambios.stockBajo ?? base.stock <= base.stockMinimo };
+}
+
+export function categoriaApi(cambios: Partial<CategoriaApi> = {}): CategoriaApi {
+  return { id: 1, nombre: 'Bebidas', descripcion: null, activo: true, ...cambios };
 }
 
 export function movimientoApi(

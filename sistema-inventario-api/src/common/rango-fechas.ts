@@ -16,6 +16,11 @@ export class RangoFechasQuery {
   hasta?: string;
 }
 
+/**
+ * Comprueba que el rango sea coherente.
+ * @param rango Fechas AAAA-MM-DD ya validadas por formato.
+ * @throws {ReglaNegocioError} Si `desde` es posterior a `hasta`.
+ */
 export function validarRangoFechas(rango: {
   desde?: string;
   hasta?: string;

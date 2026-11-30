@@ -6,7 +6,7 @@ import { environment } from '../../environments/environment';
 import { Rol } from './rol';
 import { SesionApi, Usuario, UsuarioApi } from './usuario';
 
-const CLAVE_TOKEN = 'bodega.token';
+const CLAVE_TOKEN = 'minimarket.token';
 
 /** Quién tiene la sesión abierta. El token se conserva para sobrevivir a una recarga. */
 @Injectable({ providedIn: 'root' })

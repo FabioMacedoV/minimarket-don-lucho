@@ -20,7 +20,7 @@ describe('guardas', () => {
 
   const configurar = (tokenGuardado?: string) => {
     localStorage.clear();
-    if (tokenGuardado) localStorage.setItem('bodega.token', tokenGuardado);
+    if (tokenGuardado) localStorage.setItem('minimarket.token', tokenGuardado);
     TestBed.configureTestingModule({
       providers: [provideHttpClient(), provideHttpClientTesting(), provideRouter([])],
     });

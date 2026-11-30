@@ -31,8 +31,9 @@ describe('InventarioService', () => {
   let servicio: InventarioService;
   // Toda operación queda auditada con el usuario que la registra (id_usuario).
   const ID_OPERADOR = 1;
-  const registrarEntradaComo = (dto: Parameters<InventarioService['registrarEntrada']>[0]) =>
-    servicio.registrarEntrada(dto, ID_OPERADOR);
+  const registrarEntradaComo = (
+    dto: Parameters<InventarioService['registrarEntrada']>[0],
+  ) => servicio.registrarEntrada(dto, ID_OPERADOR);
 
   beforeEach(() => {
     const falso = crearPoolFalso();
