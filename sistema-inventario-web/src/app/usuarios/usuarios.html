@@ -110,7 +110,7 @@
           </tr>
         </thead>
         <tbody>
-          @for (u of usuarios(); track u.id) {
+          @for (u of paginacion.elementos(); track u.id) {
             <tr [attr.data-usuario]="u.nombreUsuario">
               <td class="font-mono text-xs">
                 {{ u.nombreUsuario }}
@@ -158,6 +158,7 @@
         </tbody>
       </table>
     </div>
+    <app-paginador [paginador]="paginacion" nombre="usuarios" />
   }
 </section>
 

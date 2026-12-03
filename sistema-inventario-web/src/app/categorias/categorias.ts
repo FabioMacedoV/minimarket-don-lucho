@@ -1,13 +1,15 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule, Validators } from '@angular/forms';
 import { mensajeDeError } from '../core/errores';
+import { Paginador } from '../core/paginacion';
+import { PaginadorComponente } from '../core/paginador';
 import { Categoria } from './categoria';
 import { CategoriasService } from './categorias.service';
 
 /** Pantalla de mantenimiento de categorías (rol INVENTARIO y administrador). */
 @Component({
   selector: 'app-categorias',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginadorComponente],
   templateUrl: './categorias.html',
   styleUrl: './categorias.css',
 })
@@ -20,6 +22,7 @@ export class CategoriasPagina implements OnInit {
   protected readonly errorAccion = signal<string | null>(null);
   protected readonly mensaje = signal<string | null>(null);
   protected readonly incluirInactivas = signal(false);
+  protected readonly paginacion = new Paginador(this.categorias);
 
   protected readonly formularioAbierto = signal(false);
   protected readonly editando = signal<Categoria | null>(null);

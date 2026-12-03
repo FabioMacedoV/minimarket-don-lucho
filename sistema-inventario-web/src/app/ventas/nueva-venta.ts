@@ -1,4 +1,13 @@
-import { Component, OnInit, computed, inject, signal } from '@angular/core';
+import {
+  Component,
+  ElementRef,
+  OnInit,
+  afterNextRender,
+  computed,
+  inject,
+  signal,
+  viewChild,
+} from '@angular/core';
 import { formatearSoles } from '../core/dinero';
 import { mensajeDeError } from '../core/errores';
 import { Producto } from '../productos/producto';
@@ -31,6 +40,15 @@ export class NuevaVentaPagina implements OnInit {
   protected readonly errorVenta = signal<string | null>(null);
   protected readonly enviando = signal(false);
   protected readonly ventaRegistrada = signal<Venta | null>(null);
+  /** Último producto agregado con el lector (o con Enter), para confirmar el «pip». */
+  protected readonly ultimoAgregado = signal<string | null>(null);
+
+  private readonly buscador = viewChild<ElementRef<HTMLInputElement>>('buscador');
+
+  constructor() {
+    // Modo caja: el cursor queda listo en el buscador para escanear sin tocar el mouse.
+    afterNextRender(() => this.enfocarBuscador());
+  }
 
   /** Productos que se pueden vender ahora, filtrados por lo que se escribió. */
   protected readonly disponibles = computed(() => {
@@ -67,7 +85,54 @@ export class NuevaVentaPagina implements OnInit {
   }
 
   protected agregar(producto: Producto): void {
+    this.ultimoAgregado.set(null);
     this.intentar(() => this.carrito.agregar(producto));
+  }
+
+  /**
+   * Enter en el buscador: es lo que envía el lector de código de barras al terminar.
+   * - Si el texto es exactamente el código de un producto, lo agrega (o le suma 1).
+   * - Si no, y la búsqueda deja un solo producto disponible, agrega ese.
+   * Luego limpia el buscador para el siguiente escaneo.
+   */
+  protected escanear(): void {
+    const texto = this.busqueda().trim();
+    if (texto === '') return;
+    const exacto = this.productos().find(
+      (p) => p.activo && p.codigo.toLowerCase() === texto.toLowerCase(),
+    );
+    const unico = this.disponibles().length === 1 ? this.disponibles()[0] : undefined;
+    const producto = exacto ?? unico;
+
+    if (!producto) {
+      this.ultimoAgregado.set(null);
+      this.errorCarrito.set(
+        this.disponibles().length === 0
+          ? `No hay un producto disponible con el código «${texto}».`
+          : 'Hay varios productos que coinciden: elige uno de la lista.',
+      );
+      return;
+    }
+    const agregado = this.intentar(() => this.carrito.agregar(producto));
+    this.ultimoAgregado.set(agregado ? producto.nombre : null);
+    if (agregado) {
+      this.limpiarBuscador();
+    }
+  }
+
+  private enfocarBuscador(): void {
+    this.buscador()?.nativeElement.focus();
+  }
+
+  /**
+   * Vacía el buscador para el siguiente escaneo. Se limpia también el elemento:
+   * el lector teclea tan rápido que el valor de la pantalla puede ir por delante del signal.
+   */
+  private limpiarBuscador(): void {
+    this.busqueda.set('');
+    const campo = this.buscador()?.nativeElement;
+    if (campo) campo.value = '';
+    this.enfocarBuscador();
   }
 
   protected cambiarCantidad(linea: LineaCarrito, entrada: HTMLInputElement): void {
@@ -113,7 +178,8 @@ export class NuevaVentaPagina implements OnInit {
         this.enviando.set(false);
         this.ventaRegistrada.set(venta);
         this.carrito.vaciar();
-        this.busqueda.set('');
+        this.ultimoAgregado.set(null);
+        this.limpiarBuscador();
         this.cargarProductos();
       },
       error: (e) => {

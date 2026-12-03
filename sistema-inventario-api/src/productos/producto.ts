@@ -1,3 +1,7 @@
+import {
+  digitoVerificadorValido,
+  esCodigoDeBarras,
+} from '../common/codigo-barras.js';
 import { aCentimos, deCentimos } from '../common/dinero.js';
 import { ReglaNegocioError } from '../common/regla-negocio.error.js';
 
@@ -50,7 +54,7 @@ export class Producto {
    */
   constructor(datos: DatosProducto) {
     this._id = datos.id;
-    this._codigo = Producto.validarTexto(datos.codigo, 'El código', 30);
+    this._codigo = Producto.validarCodigo(datos.codigo);
     this._nombre = Producto.validarTexto(datos.nombre, 'El nombre', 120);
     this._precioCentimos = aCentimos(datos.precio);
     this._stock = Producto.validarEnteroNoNegativo(
@@ -226,6 +230,26 @@ export class Producto {
       idCategoria: this._idCategoria,
       categoria: this._categoriaNombre,
     };
+  }
+
+  /**
+   * El código es el de barras del empaque (EAN/UPC) o uno interno (`BEB-007`).
+   * Si tiene forma de código de barras, se exige un dígito verificador correcto:
+   * así se detecta un número incompleto o mal tecleado antes de guardarlo.
+   */
+  private static validarCodigo(codigo: string): string {
+    const texto = Producto.validarTexto(codigo, 'El código', 30);
+    if (!/^[A-Za-z0-9._-]+$/.test(texto)) {
+      throw new ReglaNegocioError(
+        'El código solo admite letras, números, punto, guion y guion bajo',
+      );
+    }
+    if (esCodigoDeBarras(texto) && !digitoVerificadorValido(texto)) {
+      throw new ReglaNegocioError(
+        `El código de barras "${texto}" no es válido: revisa que esté completo y bien escrito`,
+      );
+    }
+    return texto.toUpperCase();
   }
 
   private static validarIdCategoria(id: number | null): number | null {

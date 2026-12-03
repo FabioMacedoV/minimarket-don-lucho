@@ -5,6 +5,7 @@ import {
   IsNumber,
   IsOptional,
   IsString,
+  Matches,
   Max,
   MaxLength,
   Min,
@@ -15,11 +16,18 @@ const recortar = ({ value }: { value: unknown }) =>
 
 /** Cuerpo de `POST /api/productos`. El stock no se envía: nace en 0. */
 export class CrearProductoDto {
+  /**
+   * Código de barras del empaque (lo escribe el lector) o un código propio.
+   * Si se omite o llega vacío, el sistema genera uno interno según la categoría.
+   */
+  @IsOptional()
   @Transform(recortar)
   @IsString({ message: 'El código debe ser texto' })
-  @IsNotEmpty({ message: 'El código es obligatorio' })
   @MaxLength(30, { message: 'El código no puede superar 30 caracteres' })
-  codigo: string;
+  @Matches(/^[A-Za-z0-9._-]*$/, {
+    message: 'El código solo admite letras, números, punto, guion y guion bajo',
+  })
+  codigo?: string;
 
   @Transform(recortar)
   @IsString({ message: 'El nombre debe ser texto' })

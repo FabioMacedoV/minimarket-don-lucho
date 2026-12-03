@@ -4,6 +4,8 @@ import { ETIQUETAS_ROL, ROLES, Rol } from '../auth/rol';
 import { SesionService } from '../auth/sesion.service';
 import { Usuario } from '../auth/usuario';
 import { mensajeDeError } from '../core/errores';
+import { Paginador } from '../core/paginacion';
+import { PaginadorComponente } from '../core/paginador';
 import { UsuariosService } from './usuarios.service';
 
 const CLAVE_MINIMA = 8;
@@ -11,7 +13,7 @@ const PATRON_USUARIO = /^[a-zA-Z0-9._-]{3,30}$/;
 
 @Component({
   selector: 'app-usuarios',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginadorComponente],
   templateUrl: './usuarios.html',
 })
 export class UsuariosPagina implements OnInit {
@@ -22,6 +24,7 @@ export class UsuariosPagina implements OnInit {
   protected readonly etiquetas = ETIQUETAS_ROL;
 
   protected readonly usuarios = signal<readonly Usuario[]>([]);
+  protected readonly paginacion = new Paginador(this.usuarios);
   protected readonly cargando = signal(false);
   protected readonly errorCarga = signal<string | null>(null);
   protected readonly errorAccion = signal<string | null>(null);

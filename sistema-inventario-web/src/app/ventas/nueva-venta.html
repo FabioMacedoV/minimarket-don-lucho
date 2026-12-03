@@ -25,17 +25,41 @@
   <section class="tarjeta lg:col-span-2" aria-labelledby="titulo-productos">
     <h2 id="titulo-productos" class="titulo-seccion">Productos</h2>
 
-    <label for="busqueda" class="etiqueta-campo mt-4">Buscar por código o nombre</label>
-    <input
-      #buscador
-      id="busqueda"
-      type="search"
-      class="campo"
-      placeholder="Ej. agua"
-      autocomplete="off"
-      [value]="busqueda()"
-      (input)="busqueda.set(buscador.value)"
-    />
+    <label for="busqueda" class="etiqueta-campo mt-4">Escanea o busca por código o nombre</label>
+    <div class="relative">
+      <svg
+        viewBox="0 0 24 24"
+        class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.75"
+        stroke-linecap="round"
+        aria-hidden="true"
+      >
+        <path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" />
+      </svg>
+      <input
+        #buscador
+        id="busqueda"
+        type="search"
+        class="campo pl-9"
+        placeholder="Escanea el producto o escribe, ej. agua"
+        autocomplete="off"
+        aria-describedby="ayuda-busqueda"
+        [value]="busqueda()"
+        (input)="busqueda.set(buscador.value)"
+        (keydown.enter)="$event.preventDefault(); escanear()"
+      />
+    </div>
+    <p id="ayuda-busqueda" class="mt-1 text-xs text-slate-500">
+      Con el lector, cada escaneo agrega una unidad. Escribiendo, pulsa Enter si queda un solo
+      producto.
+    </p>
+    @if (ultimoAgregado(); as nombre) {
+      <p class="aviso-exito mt-3 py-2" role="status" data-testid="agregado">
+        Agregado: <strong>{{ nombre }}</strong>
+      </p>
+    }
 
     @if (errorCarga(); as error) {
       <p class="aviso-error mt-4" role="alert">{{ error }}</p>
