@@ -8,6 +8,7 @@ import { DatabaseModule } from './database/database.module.js';
 import { ProductosModule } from './productos/productos.module.js';
 import { InventarioModule } from './inventario/inventario.module.js';
 import { UsuariosModule } from './usuarios/usuarios.module.js';
+import { ReportesModule } from './reportes/reportes.module.js';
 import { VentasModule } from './ventas/ventas.module.js';
 
 /**
@@ -27,6 +28,7 @@ import { VentasModule } from './ventas/ventas.module.js';
     ProductosModule,
     InventarioModule,
     VentasModule,
+    ReportesModule,
   ],
   providers: [
     {

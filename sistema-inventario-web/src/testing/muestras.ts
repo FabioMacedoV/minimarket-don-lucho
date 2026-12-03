@@ -6,6 +6,7 @@ import { SesionService } from '../app/auth/sesion.service';
 import { Usuario, type UsuarioApi } from '../app/auth/usuario';
 import type { MovimientoInventarioApi } from '../app/inventario/movimiento-inventario';
 import type { CategoriaApi } from '../app/categorias/categoria';
+import type { ResumenVentasApi } from '../app/inicio/resumen-ventas';
 import type { ProductoApi } from '../app/productos/producto';
 import type { ListadoVentasApi, VentaApi } from '../app/ventas/venta';
 
@@ -96,4 +97,41 @@ export function abrirSesionComo(rol: Rol, cambios: Partial<UsuarioApi> = {}): vo
     Usuario.desdeApi(usuarioApi({ rol, ...cambios })),
     'token-de-prueba',
   );
+}
+
+/** Resumen de 7 días con la forma real de `GET /api/reportes/ventas`. */
+export function resumenVentasApi(cambios: Partial<ResumenVentasApi> = {}): ResumenVentasApi {
+  return {
+    dias: 7,
+    desde: '2026-11-24',
+    hasta: '2026-11-30',
+    hoy: { cantidadVentas: 3, total: '60.00' },
+    ayer: { cantidadVentas: 2, total: '50.00' },
+    cantidadVentas: 12,
+    totalVendido: '300.00',
+    ticketPromedio: '25.00',
+    porDia: [
+      { dia: '2026-11-24', cantidadVentas: 1, total: '20.00' },
+      { dia: '2026-11-25', cantidadVentas: 2, total: '40.00' },
+      { dia: '2026-11-26', cantidadVentas: 0, total: '0.00' },
+      { dia: '2026-11-27', cantidadVentas: 2, total: '50.00' },
+      { dia: '2026-11-28', cantidadVentas: 2, total: '80.00' },
+      { dia: '2026-11-29', cantidadVentas: 2, total: '50.00' },
+      { dia: '2026-11-30', cantidadVentas: 3, total: '60.00' },
+    ],
+    porHora: [
+      { hora: 9, cantidadVentas: 4 },
+      { hora: 10, cantidadVentas: 0 },
+      { hora: 11, cantidadVentas: 8 },
+    ],
+    productosMasVendidos: [
+      { id: 2, codigo: 'ARR', nombre: 'Arroz Costeño 1 kg', unidades: 9, total: '43.20' },
+      { id: 1, codigo: 'AGUA', nombre: 'Agua 625 ml', unidades: 6, total: '9.00' },
+    ],
+    porCategoria: [
+      { categoria: 'Abarrotes', unidades: 9, total: '225.00' },
+      { categoria: 'Sin categoría', unidades: 6, total: '75.00' },
+    ],
+    ...cambios,
+  };
 }
