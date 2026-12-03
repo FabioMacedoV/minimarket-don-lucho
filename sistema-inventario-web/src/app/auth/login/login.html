@@ -1,34 +1,38 @@
 <div
   class="grid w-full max-w-4xl overflow-hidden rounded-2xl bg-white shadow-2xl shadow-marca-950/30 md:grid-cols-2"
 >
-  <!-- Panel de marca -->
+  <!-- Panel de marca: fondo crema y dorado, como el cartel de la tienda -->
   <div
-    class="relative hidden flex-col justify-between bg-linear-to-br from-marca-950 via-marca-800 to-marca-600 p-10 text-white md:flex"
+    class="relative hidden flex-col items-center justify-between border-r-4 border-oro-300 bg-crema p-10 text-center md:flex"
   >
-    <div>
-      <img src="logo.svg" alt="" class="size-14 rounded-2xl ring-1 ring-white/30" />
-      <h2 class="mt-6 text-2xl font-semibold leading-tight">Minimarket Don Lucho</h2>
-      <p class="mt-2 text-sm text-marca-100/80">
-        Sistema interno de ventas y control de inventario.
+    <div class="flex flex-col items-center">
+      <img
+        src="logo.png"
+        alt="Logo Minimarket Don Lucho"
+        class="size-44 rounded-full shadow-xl shadow-marca-900/25"
+      />
+      <h2 class="mt-5 text-2xl font-bold tracking-tight text-marca-700">Minimarket Don Lucho</h2>
+      <p class="mt-1 text-sm text-marca-900/70">
+        Sistema interno de ventas y control de inventario
       </p>
-      <div class="mt-6 flex flex-wrap gap-2" aria-hidden="true">
-        <span class="etiqueta-gondola">Abarrotes</span>
-        <span class="etiqueta-gondola">Bebidas</span>
-        <span class="etiqueta-gondola">Lácteos</span>
-        <span class="etiqueta-gondola">Limpieza</span>
+      <div class="mt-5 flex flex-wrap justify-center gap-2" aria-hidden="true">
+        <span class="etiqueta-gondola">Variedad</span>
+        <span class="etiqueta-gondola">Frescura</span>
+        <span class="etiqueta-gondola">Cercanía</span>
       </div>
     </div>
-    <ul class="mt-10 space-y-3 text-sm text-marca-50/90">
+    <ul class="mt-8 space-y-2 text-left text-sm text-marca-900/80">
       <li class="flex items-center gap-2">
-        <span class="size-1.5 rounded-full bg-marca-300"></span>Ventas con descuento automático de
-        stock
+        <span class="size-1.5 shrink-0 rounded-full bg-oro-400"></span>Ventas con descuento
+        automático de stock
       </li>
       <li class="flex items-center gap-2">
-        <span class="size-1.5 rounded-full bg-marca-300"></span>Alertas de productos por reponer
+        <span class="size-1.5 shrink-0 rounded-full bg-oro-400"></span>Alertas de productos por
+        reponer
       </li>
       <li class="flex items-center gap-2">
-        <span class="size-1.5 rounded-full bg-marca-300"></span>Acceso por roles: ventas, inventario
-        y administración
+        <span class="size-1.5 shrink-0 rounded-full bg-oro-400"></span>Acceso por roles: ventas,
+        inventario y administración
       </li>
     </ul>
   </div>

@@ -4,19 +4,30 @@
 @theme {
   --font-sans: 'Inter', ui-sans-serif, system-ui, sans-serif;
 
-  /* Paleta de marca. Los 5 tonos base: 950 Dark Amethyst, 800 Deep Space Blue,
-     600 Dusk Blue, 300 Sky Blue y salvia-300 Dry Sage; el resto son matices de ellos. */
-  --color-marca-50: #eef6fd;
-  --color-marca-100: #dcedfb;
-  --color-marca-200: #b8dcf8;
-  --color-marca-300: #83c9f4;
-  --color-marca-400: #5f93c4;
-  --color-marca-500: #4a6896;
-  --color-marca-600: #384e77;
-  --color-marca-700: #2a4064;
-  --color-marca-800: #18314f;
-  --color-marca-900: #121f3d;
-  --color-marca-950: #0d0630;
+  /* Paleta de marca, tomada del logo del cartel: azul #1e5279 (marca-700), dorado #eebe62
+     (oro-300) y crema #f7edd4. Los demás tonos son matices de esos colores. salvia = «en orden». */
+  --color-marca-50: #eef4f9;
+  --color-marca-100: #d8e5f0;
+  --color-marca-200: #b4cde1;
+  --color-marca-300: #84abca;
+  --color-marca-400: #5786b0;
+  --color-marca-500: #386b98;
+  --color-marca-600: #26608e;
+  --color-marca-700: #1e5279;
+  --color-marca-800: #173f5f;
+  --color-marca-900: #112f47;
+  --color-marca-950: #0b1f30;
+
+  --color-oro-50: #fdf8ec;
+  --color-oro-100: #fbeed2;
+  --color-oro-200: #f6dca6;
+  --color-oro-300: #eebe62;
+  --color-oro-400: #e3a93f;
+  --color-oro-500: #c98f2a;
+  --color-oro-700: #8a5f17;
+  --color-oro-800: #6b4812;
+
+  --color-crema: #f7edd4;
 
   --color-salvia-50: #f4f7f1;
   --color-salvia-100: #e6ede1;
@@ -41,7 +52,7 @@
   }
 
   .titulo-grupo-menu {
-    @apply mt-4 mb-1 px-3 text-[0.68rem] font-semibold uppercase tracking-wider text-marca-300/60 first:mt-0;
+    @apply mt-4 mb-1 px-3 text-[0.68rem] font-semibold uppercase tracking-wider text-oro-300/70 first:mt-0;
   }
 
   .enlace-menu {
@@ -49,7 +60,7 @@
   }
 
   .enlace-menu-activo {
-    @apply bg-marca-600 text-white shadow-sm shadow-marca-950/40 ring-1 ring-marca-300/40 hover:bg-marca-600;
+    @apply bg-marca-600 text-white shadow-sm shadow-marca-950/40 ring-1 ring-oro-300/60 hover:bg-marca-600;
   }
 
   .barra-superior {
@@ -79,11 +90,11 @@
 
   /* --- Botones --- */
   .btn-primario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-marca-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-marca-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg bg-marca-600 px-4 py-2 text-sm font-medium text-white shadow-sm transition hover:bg-marca-800 focus:outline-none focus-visible:ring-2 focus-visible:ring-oro-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-secundario {
-    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-marca-300 hover:bg-marca-50 hover:text-marca-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-marca-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
+    @apply inline-flex items-center justify-center gap-2 rounded-lg border border-slate-300 bg-white px-4 py-2 text-sm font-medium text-slate-700 shadow-sm transition hover:border-marca-300 hover:bg-marca-50 hover:text-marca-700 focus:outline-none focus-visible:ring-2 focus-visible:ring-oro-300 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-50;
   }
 
   .btn-peligro {
@@ -96,7 +107,7 @@
 
   /* --- Formularios --- */
   .campo {
-    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition placeholder:text-slate-400 focus:border-marca-400 focus:outline-none focus:ring-2 focus:ring-marca-300/40 disabled:bg-slate-100 disabled:text-slate-500;
+    @apply w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm shadow-sm transition placeholder:text-slate-400 focus:border-marca-400 focus:outline-none focus:ring-2 focus:ring-oro-300/50 disabled:bg-slate-100 disabled:text-slate-500;
   }
 
   .etiqueta-campo {
@@ -160,7 +171,7 @@
 
   /* Etiqueta tipo "precio de góndola" para categorías y avisos internos. */
   .etiqueta-gondola {
-    @apply inline-flex items-center gap-1 rounded-md bg-salvia-100 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-salvia-800 ring-1 ring-inset ring-salvia-300;
+    @apply inline-flex items-center gap-1 rounded-md bg-oro-100 px-2 py-0.5 text-[0.7rem] font-semibold uppercase tracking-wide text-oro-800 ring-1 ring-inset ring-oro-300;
   }
 
   .numero {
