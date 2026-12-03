@@ -25,7 +25,8 @@ services:
     rootDir: sistema-inventario-web
     buildCommand: >-
       npm ci && npx ng build &&
-      cp dist/sistema-inventario-web/browser/index.csr.html dist/sistema-inventario-web/browser/index.html
+      cd dist/sistema-inventario-web/browser &&
+      (test -f index.html || cp index.csr.html index.html)
     staticPublishPath: dist/sistema-inventario-web/browser
     envVars:
       - key: NODE_VERSION
