@@ -12,6 +12,14 @@ const SELECT_PRODUCTOS = `SELECT p.id, p.codigo, p.nombre, p.precio, p.stock, p.
                           LEFT JOIN categorias c ON c.id = p.id_categoria`;
 const CODIGO_VIOLACION_UNICA = '23505';
 
+/** El código ya lo usa otro producto (violación de `uq_productos_codigo`). */
+export class CodigoDuplicadoError extends ReglaNegocioError {
+  constructor(codigo: string) {
+    super(`Ya existe un producto con el código "${codigo}"`);
+    this.name = 'CodigoDuplicadoError';
+  }
+}
+
 /** Filtros del listado de productos. */
 export interface FiltroProductos {
   busqueda?: string;
@@ -55,9 +63,7 @@ export class ProductosRepository {
       return producto;
     } catch (error) {
       if ((error as { code?: string }).code === CODIGO_VIOLACION_UNICA) {
-        throw new ReglaNegocioError(
-          `Ya existe un producto con el código "${producto.codigo}"`,
-        );
+        throw new CodigoDuplicadoError(producto.codigo);
       }
       throw error;
     }
@@ -171,5 +177,24 @@ export class ProductosRepository {
         producto.idCategoria,
       ],
     );
+  }
+
+  /**
+   * Siguiente correlativo libre para los códigos internos de un prefijo
+   * (`BEB-001`, `BEB-002`…): el mayor número usado + 1.
+   * @param prefijo Prefijo de 3 letras, en mayúsculas.
+   * @returns El número a usar (1 si no hay ninguno).
+   */
+  async siguienteNumeroInterno(
+    prefijo: string,
+    db: Consultable = this.pool,
+  ): Promise<number> {
+    const { rows } = await db.query<{ siguiente: number }>(
+      `SELECT COALESCE(MAX(substring(codigo FROM '-([0-9]+)$')::int), 0) + 1 AS siguiente
+       FROM productos
+       WHERE codigo ~ ('^' || $1 || '-[0-9]+$')`,
+      [prefijo],
+    );
+    return rows[0].siguiente;
   }
 }

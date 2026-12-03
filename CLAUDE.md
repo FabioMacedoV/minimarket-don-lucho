@@ -136,3 +136,11 @@ npm run serve:ssr:sistema-inventario-web   # servir build SSR
 - Producto: `id_categoria` opcional; el JSON del producto incluye `idCategoria` y `categoria` (nombre, vía `LEFT JOIN`). En el PATCH, `idCategoria: null` la quita. Por el LEFT JOIN, el bloqueo es `FOR UPDATE OF p`.
 - Rutas: `GET /api/categorias?incluirInactivas=true`, `GET /api/categorias/:id`, `POST`, `PATCH /:id`, `PATCH /:id/desactivar|activar`. `GET /api/productos?idCategoria=`.
 - Web: pantalla `categorias/` (rol INVENTARIO); en productos, columna y filtro por categoría (en pantalla) y `<select>` en el formulario que pide las categorías activas al abrirse por primera vez.
+
+### Código de producto (código de barras / interno)
+- El código es el **código de barras del empaque** (lo escribe un lector USB, que actúa como teclado y envía Enter) o uno **interno** para productos sin código de barras.
+- `common/codigo-barras.ts` (API) y `core/codigo-barras.ts` (web): si el código tiene forma GTIN (solo dígitos, 8/12/13/14) se exige dígito verificador GS1 válido. Caracteres permitidos: letras, números, `.`, `-`, `_`. La entidad `Producto` lo guarda en mayúsculas.
+- `POST /api/productos` sin `codigo` (o vacío) → `ProductosService` genera `PREFIJO-NNN` con las 3 primeras letras de la categoría sin tildes (`BEB-007`, `LAC-001`) o `INT-NNN` sin categoría; correlativo = máximo usado + 1 (`ProductosRepository.siguienteNumeroInterno`); si choca (`CodigoDuplicadoError`), reintenta hasta 3 veces.
+- Web, formulario de producto: campo «Código de barras» opcional; Enter en ese campo pasa al nombre (no envía el formulario).
+- Web, Nueva venta (modo caja): el buscador tiene el foco; Enter agrega el producto cuyo código coincide exactamente (o el único resultado) y limpia el campo; escanear de nuevo suma 1.
+- `db/datos-prueba.sql`: 8 productos con EAN-13 ficticios válidos (`7751234000016`…`7751234000085`) para demostrar el lector.

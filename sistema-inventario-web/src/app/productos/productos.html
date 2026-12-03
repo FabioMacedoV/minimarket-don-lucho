@@ -25,10 +25,42 @@
 
     <form [formGroup]="formulario" (ngSubmit)="guardar()" class="mt-4 grid gap-4 sm:grid-cols-2">
       <div>
-        <label for="codigo" class="etiqueta-campo">Código</label>
-        <input id="codigo" type="text" class="campo" formControlName="codigo" maxlength="30" />
-        @if (invalidoYTocado('codigo')) {
-          <p class="error-campo">El código es obligatorio (máximo 30 caracteres).</p>
+        <label for="codigo" class="etiqueta-campo">Código de barras</label>
+        <div class="relative">
+          <svg
+            viewBox="0 0 24 24"
+            class="pointer-events-none absolute left-3 top-1/2 size-4 -translate-y-1/2 text-slate-400"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.75"
+            stroke-linecap="round"
+            aria-hidden="true"
+          >
+            <path d="M4 6v12M7 6v12M10 6v12M14 6v12M17 6v12M20 6v12" />
+          </svg>
+          <input
+            id="codigo"
+            type="text"
+            class="campo pl-9 font-mono"
+            formControlName="codigo"
+            maxlength="30"
+            autocomplete="off"
+            placeholder="Escanea o escribe el código"
+            aria-describedby="ayuda-codigo"
+            (keydown.enter)="codigoEscaneado($event)"
+          />
+        </div>
+        @if (invalidoYTocado('codigo') && formulario.controls.codigo.hasError('codigoBarras')) {
+          <p class="error-campo">
+            Código de barras incompleto o mal escrito: el dígito verificador no coincide.
+          </p>
+        } @else if (invalidoYTocado('codigo')) {
+          <p class="error-campo">Solo letras, números, punto y guion (máximo 30).</p>
+        } @else if (!editando()) {
+          <p id="ayuda-codigo" class="mt-1 text-xs text-slate-500">
+            Usa el lector o escribe los números del empaque. Si no tiene código de barras, déjalo
+            vacío y se generará uno interno (ej. BEB-007).
+          </p>
         }
       </div>
 

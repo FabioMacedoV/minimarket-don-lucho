@@ -140,9 +140,42 @@ describe('ProductosPagina', () => {
       boton('Guardar').click();
       fixture.detectChanges();
       http.expectNone((r) => r.method === 'POST');
-      expect(texto()).toContain('El código es obligatorio');
       expect(texto()).toContain('El nombre es obligatorio');
       expect(texto()).toContain('Ingresa un precio');
+    });
+
+    it('sin código envía la solicitud sin él y muestra el código interno generado', () => {
+      escribir('nombre', 'Pan francés');
+      escribir('precio', '0.30');
+      boton('Guardar').click();
+      const req = http.expectOne((r) => r.method === 'POST');
+      expect(req.request.body).toEqual({ nombre: 'Pan francés', precio: 0.3, stockMinimo: 0 });
+      req.flush(productoApi({ id: 9, codigo: 'INT-001', nombre: 'Pan francés', precio: '0.30' }));
+      fixture.detectChanges();
+      expect(raiz().querySelector('[data-testid="mensaje"]')?.textContent).toContain(
+        'creado con el código INT-001',
+      );
+      responderListado();
+    });
+
+    it('rechaza un código de barras mal escrito sin llamar a la API', () => {
+      escribir('codigo', '7750182001390');
+      escribir('nombre', 'Inca Kola');
+      escribir('precio', '3');
+      boton('Guardar').click();
+      fixture.detectChanges();
+      http.expectNone((r) => r.method === 'POST');
+      expect(texto()).toContain('el dígito verificador no coincide');
+    });
+
+    it('el Enter del lector en el código pasa al nombre sin enviar el formulario', () => {
+      escribir('codigo', '7750182001397');
+      const evento = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true });
+      campo('codigo').dispatchEvent(evento);
+      fixture.detectChanges();
+      expect(evento.defaultPrevented).toBe(true);
+      expect(document.activeElement?.id).toBe('nombre');
+      http.expectNone((r) => r.method === 'POST');
     });
 
     it.each(['-1', '1.234'])('rechaza el precio %s', (precio) => {

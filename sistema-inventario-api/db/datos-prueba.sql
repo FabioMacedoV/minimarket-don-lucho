@@ -1,7 +1,9 @@
 -- =============================================================================
 --  Minimarket Don Lucho — Datos de prueba para demostraciones y capturas
 --
---  Carga: 2 usuarios de demostración, 6 categorías, 30 productos, entradas de
+--  Carga: 2 usuarios de demostración, 6 categorías, 30 productos (8 con código de
+--  barras EAN-13 ficticio pero válido, para probar el lector; el resto con código
+--  interno como los que genera el sistema), entradas de
 --  apertura y reposición, y unas 90 ventas repartidas en los últimos 14 días
 --  (incluido hoy). Algunos productos quedan en su stock mínimo para que se vean
 --  las alertas de reposición.
@@ -79,28 +81,28 @@ BEGIN
   INSERT INTO productos (codigo, nombre, precio, stock_minimo, id_categoria, id_usuario)
   SELECT d.codigo, d.nombre, d.precio, d.minimo, c.id, v_almacen
   FROM (VALUES
-    ('ABA-001', 'Arroz Costeño 1 kg',             4.80, 15, 'Abarrotes'),
+    ('7751234000054', 'Arroz Costeño 1 kg',             4.80, 15, 'Abarrotes'),
     ('ABA-002', 'Azúcar rubia Dulfina 1 kg',      4.20, 12, 'Abarrotes'),
-    ('ABA-003', 'Aceite Primor 900 ml',           9.90, 10, 'Abarrotes'),
+    ('7751234000061', 'Aceite Primor 900 ml',           9.90, 10, 'Abarrotes'),
     ('ABA-004', 'Fideo spaghetti Don Vittorio 500 g', 3.50, 12, 'Abarrotes'),
     ('ABA-005', 'Atún Florida en aceite 170 g',   6.50, 10, 'Abarrotes'),
     ('ABA-006', 'Lenteja bebé 500 g',             5.20,  8, 'Abarrotes'),
-    ('BEB-001', 'Agua San Luis sin gas 625 ml',   1.50, 24, 'Bebidas'),
-    ('BEB-002', 'Inca Kola 500 ml',               2.80, 20, 'Bebidas'),
-    ('BEB-003', 'Coca-Cola 1.5 L',                6.50, 12, 'Bebidas'),
+    ('7751234000016', 'Agua San Luis sin gas 625 ml',   1.50, 24, 'Bebidas'),
+    ('7751234000023', 'Inca Kola 500 ml',               2.80, 20, 'Bebidas'),
+    ('7751234000030', 'Coca-Cola 1.5 L',                6.50, 12, 'Bebidas'),
     ('BEB-004', 'Jugo Frugos durazno 1 L',        4.90, 10, 'Bebidas'),
     ('BEB-005', 'Sporade tropical 500 ml',        2.50, 12, 'Bebidas'),
-    ('LAC-001', 'Leche Gloria azul 400 g',        4.30, 24, 'Lácteos'),
+    ('7751234000047', 'Leche Gloria azul 400 g',        4.30, 24, 'Lácteos'),
     ('LAC-002', 'Yogurt Laive fresa 1 L',         7.20,  8, 'Lácteos'),
     ('LAC-003', 'Queso fresco Bonlé 250 g',       8.90,  6, 'Lácteos'),
     ('LAC-004', 'Mantequilla Laive 200 g',        8.50,  6, 'Lácteos'),
-    ('LIM-001', 'Detergente Bolívar 750 g',      11.90,  8, 'Limpieza'),
+    ('7751234000085', 'Detergente Bolívar 750 g',      11.90,  8, 'Limpieza'),
     ('LIM-002', 'Lejía Clorox 1 L',               4.50, 10, 'Limpieza'),
     ('LIM-003', 'Lavavajillas Ayudín 500 g',      5.90,  8, 'Limpieza'),
     ('LIM-004', 'Esponja Scotch-Brite x3',        4.80,  6, 'Limpieza'),
     ('SNA-001', 'Galletas Soda Field x6',         3.20, 15, 'Snacks y golosinas'),
     ('SNA-002', 'Papas Lay''s clásicas 42 g',     2.50, 15, 'Snacks y golosinas'),
-    ('SNA-003', 'Chocolate Sublime 30 g',         1.80, 20, 'Snacks y golosinas'),
+    ('7751234000078', 'Chocolate Sublime 30 g',         1.80, 20, 'Snacks y golosinas'),
     ('SNA-004', 'Galletas Casino menta x6',       3.00, 12, 'Snacks y golosinas'),
     ('SNA-005', 'Caramelos Halls x12',            1.20, 15, 'Snacks y golosinas'),
     ('CUI-001', 'Papel higiénico Elite x4',       6.90, 10, 'Cuidado personal'),
