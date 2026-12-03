@@ -1,0 +1,44 @@
+# Despliegue en Render (plan gratuito) como "Blueprint": New → Blueprint → elegir este repositorio.
+# Los valores marcados sync: false se ingresan a mano en el panel de Render (son secretos).
+services:
+  - type: web
+    name: minimarket-don-lucho-api
+    runtime: node
+    plan: free
+    rootDir: sistema-inventario-api
+    buildCommand: npm ci && npm run build
+    startCommand: npm run start:prod
+    healthCheckPath: /api/auth/yo
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://minimarket-don-lucho.onrender.com
+
+  - type: web
+    name: minimarket-don-lucho
+    runtime: static
+    rootDir: sistema-inventario-web
+    buildCommand: >-
+      npm ci && npx ng build &&
+      cd dist/sistema-inventario-web/browser &&
+      (test -f index.html || cp index.csr.html index.html)
+    staticPublishPath: dist/sistema-inventario-web/browser
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+    routes:
+      - type: rewrite
+        source: /*
+        destination: /index.html
+    headers:
+      - path: /*
+        name: X-Frame-Options
+        value: DENY
+      - path: /*
+        name: X-Content-Type-Options
+        value: nosniff
