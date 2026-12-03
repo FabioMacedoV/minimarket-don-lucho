@@ -43,11 +43,57 @@
         } @else {
           <p class="mt-2 text-sm text-slate-500">Cargando…</p>
         }
+        @if (resumen()?.variacionVsAyer; as variacion) {
+          <p
+            class="mt-1 text-xs font-medium"
+            [class.text-salvia-700]="variacion > 0"
+            [class.text-slate-500]="variacion <= 0"
+            data-testid="variacion"
+          >
+            {{ variacion > 0 ? '▲' : '▼' }} {{ variacion > 0 ? '+' : '' }}{{ variacion }}% frente a
+            ayer
+          </p>
+        }
         <a
           routerLink="/ventas"
           class="mt-3 inline-block text-sm font-medium text-marca-600 hover:text-marca-700"
           >Ver historial →</a
         >
+      </div>
+    </section>
+  }
+
+  @if (veVentas && resumen(); as r) {
+    <section class="indicador" aria-labelledby="titulo-periodo">
+      <span class="icono-indicador" aria-hidden="true">
+        <svg
+          viewBox="0 0 24 24"
+          class="size-6"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.75"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M4 20V10M10 20V4M16 20v-7M22 20H2" />
+        </svg>
+      </span>
+      <div>
+        <h2 id="titulo-periodo" class="text-sm font-medium text-slate-500">
+          Vendido en {{ r.dias }} días
+        </h2>
+        <p
+          class="mt-1 text-3xl font-semibold tracking-tight text-slate-900 tabular-nums"
+          data-testid="total-periodo"
+        >
+          {{ r.totalFormateado }}
+        </p>
+        <p class="text-sm text-slate-500">
+          {{ r.cantidadVentas }} ventas · ticket promedio
+          <span class="font-medium text-slate-700" data-testid="ticket-promedio">{{
+            r.ticketPromedioFormateado
+          }}</span>
+        </p>
       </div>
     </section>
   }
@@ -77,6 +123,69 @@
     </div>
   </section>
 </div>
+
+@if (veVentas) {
+  @if (errorResumen(); as error) {
+    <p class="aviso-error mt-6" role="alert">{{ error }}</p>
+  } @else if (resumen(); as r) {
+    <div class="mt-6 grid gap-6 xl:grid-cols-3" data-testid="graficos">
+      <section class="tarjeta xl:col-span-2" aria-labelledby="titulo-por-dia">
+        <h2 id="titulo-por-dia" class="titulo-seccion">
+          Ventas por día · últimos {{ r.dias }} días
+        </h2>
+        <app-grafico-columnas
+          [barras]="r.barrasPorDia"
+          titulo="Ventas por día"
+          [formatoGuia]="formatoSoles"
+          encabezadoEtiqueta="Día"
+          encabezadoValor="Total vendido"
+          [cadaCuantas]="2"
+        />
+      </section>
+
+      <section class="tarjeta" aria-labelledby="titulo-top">
+        <h2 id="titulo-top" class="titulo-seccion">Productos más vendidos</h2>
+        <p class="text-xs text-slate-500">Unidades en los últimos {{ r.dias }} días</p>
+        <app-grafico-barras-horizontales
+          [barras]="r.barrasProductos"
+          titulo="Productos más vendidos"
+          [numerada]="true"
+          vacio="Todavía no hay ventas en el período."
+        />
+      </section>
+
+      <section class="tarjeta xl:col-span-2" aria-labelledby="titulo-horas">
+        <h2 id="titulo-horas" class="titulo-seccion">Horas con más ventas</h2>
+        <p class="text-xs text-slate-500">
+          Cantidad de ventas por hora del día (hora de Lima); la más concurrida, resaltada.
+        </p>
+        @if (r.barrasPorHora.length > 0) {
+          <app-grafico-columnas
+            [barras]="r.barrasPorHora"
+            titulo="Ventas por hora del día"
+            [formatoGuia]="formatoEntero"
+            encabezadoEtiqueta="Hora"
+            encabezadoValor="Ventas"
+          />
+        } @else {
+          <p class="mt-2 text-sm text-slate-500">Todavía no hay ventas en el período.</p>
+        }
+      </section>
+
+      <section class="tarjeta" aria-labelledby="titulo-categorias">
+        <h2 id="titulo-categorias" class="titulo-seccion">Ventas por categoría</h2>
+        <p class="text-xs text-slate-500">Importe vendido en los últimos {{ r.dias }} días</p>
+        <app-grafico-barras-horizontales
+          [barras]="r.barrasCategorias"
+          titulo="Ventas por categoría"
+          vacio="Todavía no hay ventas en el período."
+        />
+      </section>
+    </div>
+  } @else {
+    <p class="mt-6 text-sm text-slate-500">Cargando indicadores…</p>
+  }
+}
 
 <!-- Detalle de reposición -->
 <section class="tarjeta mt-6" aria-labelledby="titulo-stock">

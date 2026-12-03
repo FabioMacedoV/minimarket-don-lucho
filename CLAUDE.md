@@ -144,3 +144,7 @@ npm run serve:ssr:sistema-inventario-web   # servir build SSR
 - Web, formulario de producto: campo «Código de barras» opcional; Enter en ese campo pasa al nombre (no envía el formulario).
 - Web, Nueva venta (modo caja): el buscador tiene el foco; Enter agrega el producto cuyo código coincide exactamente (o el único resultado) y limpia el campo; escanear de nuevo suma 1.
 - `db/datos-prueba.sql`: 8 productos con EAN-13 ficticios válidos (`7751234000016`…`7751234000085`) para demostrar el lector.
+
+### Reportes e inicio con gráficos
+- API `reportes/` (solo lectura, rol VENTAS): `GET /api/reportes/ventas?dias=14` (7–90) → `{ dias, desde, hasta, hoy, ayer, cantidadVentas, totalVendido, ticketPromedio, porDia[], porHora[], productosMasVendidos[] (top 5 por unidades), porCategoria[] ('Sin categoría' incluida) }`. La agregación la hace PostgreSQL por día local de Lima (`generate_series` rellena los días sin ventas); el servicio suma en céntimos.
+- Web `inicio/`: `ResumenVentas` (modelo POO con `barrasPorDia/Productos/Categorias/PorHora`, `variacionVsAyer`), `ReportesService`, y gráficos sin librerías en `inicio/graficos/`: `app-grafico-columnas` (columnas HTML/CSS, una serie, hover/foco con detalle, «Ver como tabla») y `app-grafico-barras-horizontales` (ranking con valores rotulados). Colores: `marca-400` las barras, `marca-800` la destacada (hoy / hora pico), `marca-600` las horizontales.
