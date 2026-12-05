@@ -4,7 +4,10 @@ import { Rol } from '../auth/rol';
 import { Categoria } from '../categorias/categoria';
 import { CategoriasService } from '../categorias/categorias.service';
 import { SesionService } from '../auth/sesion.service';
+import { validarCodigoProducto } from '../core/codigo-barras';
 import { mensajeDeError } from '../core/errores';
+import { Paginador } from '../core/paginacion';
+import { PaginadorComponente } from '../core/paginador';
 import { Producto } from './producto';
 import { ProductosService } from './productos.service';
 
@@ -13,7 +16,7 @@ const PATRON_ENTERO = /^\d+$/;
 
 @Component({
   selector: 'app-productos',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginadorComponente],
   templateUrl: './productos.html',
   styleUrl: './productos.css',
 })
@@ -67,10 +70,14 @@ export class ProductosPagina implements OnInit {
     });
   });
 
+  /** Páginas de la lista ya filtrada. */
+  protected readonly paginacion = new Paginador(this.visibles);
+
   protected readonly formulario = new FormGroup({
+    /** Código de barras escaneado o escrito; vacío = el sistema genera uno interno. */
     codigo: new FormControl('', {
       nonNullable: true,
-      validators: [Validators.required, Validators.maxLength(30)],
+      validators: [Validators.maxLength(30), validarCodigoProducto],
     }),
     nombre: new FormControl('', {
       nonNullable: true,
@@ -178,7 +185,7 @@ export class ProductosPagina implements OnInit {
           idCategoria,
         })
       : this.servicio.crear({
-          codigo,
+          ...(codigo.trim() === '' ? {} : { codigo: codigo.trim() }),
           nombre,
           precio: precio!,
           stockMinimo: stockMinimo!,
@@ -193,7 +200,7 @@ export class ProductosPagina implements OnInit {
         this.mensaje.set(
           editado
             ? `Producto "${producto.nombre}" actualizado.`
-            : `Producto "${producto.nombre}" creado. Registra su entrada en Inventario para darle stock.`,
+            : `Producto "${producto.nombre}" creado con el código ${producto.codigo}. Registra su entrada en Inventario para darle stock.`,
         );
         this.cargar();
       },
@@ -229,6 +236,15 @@ export class ProductosPagina implements OnInit {
       // Sin categorías el producto se puede guardar igual ("Sin categoría").
       error: () => this.categoriasAsignables.set([]),
     });
+  }
+
+  /**
+   * El lector de código de barras «teclea» el número y pulsa Enter: en vez de enviar
+   * el formulario a medio llenar, se pasa al campo Nombre.
+   */
+  protected codigoEscaneado(evento: Event): void {
+    evento.preventDefault();
+    document.getElementById('nombre')?.focus();
   }
 
   protected invalidoYTocado(campo: 'codigo' | 'nombre' | 'precio' | 'stockMinimo'): boolean {

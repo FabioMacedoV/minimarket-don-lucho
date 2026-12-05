@@ -4,6 +4,7 @@ import type { CategoriasService } from '../categorias/categorias.service.js';
 import { ReglaNegocioError } from '../common/regla-negocio.error.js';
 import { Producto } from './producto.js';
 import {
+  CodigoDuplicadoError,
   ProductosRepository,
   type FiltroProductos,
 } from './productos.repository.js';
@@ -43,6 +44,14 @@ class RepositorioEnMemoria {
   }
 
   async actualizar() {}
+
+  async siguienteNumeroInterno(prefijo: string) {
+    const usados = [...this.productos.values()]
+      .map((p) => new RegExp(`^${prefijo}-(\\d+)$`).exec(p.codigo)?.[1])
+      .filter((n): n is string => n !== undefined)
+      .map(Number);
+    return Math.max(0, ...usados) + 1;
+  }
 }
 
 describe('ProductosService', () => {
@@ -201,6 +210,70 @@ describe('ProductosService', () => {
       await servicio.actualizar(p.id!, { idCategoria: null });
       expect(p.idCategoria).toBeNull();
       expect(p.categoriaNombre).toBeNull();
+    });
+  });
+
+  describe('código de barras y código interno', () => {
+    it('guarda el código de barras escaneado (EAN-13 válido)', async () => {
+      const p = await crearComo({
+        codigo: '7750182001397',
+        nombre: 'Inca Kola',
+        precio: 3,
+      });
+      expect(p.codigo).toBe('7750182001397');
+    });
+
+    it('rechaza un código de barras con el dígito verificador incorrecto', async () => {
+      await expect(
+        crearComo({
+          codigo: '7750182001390',
+          nombre: 'Mal escaneado',
+          precio: 3,
+        }),
+      ).rejects.toThrow(/no es válido/);
+      expect(repositorio.productos.size).toBe(0);
+    });
+
+    it('sin código genera uno interno con el prefijo de la categoría y correlativo', async () => {
+      const a = await crearComo({
+        nombre: 'Gaseosa',
+        precio: 3,
+        idCategoria: 1,
+      });
+      const b = await crearComo({
+        codigo: '   ',
+        nombre: 'Agua',
+        precio: 1,
+        idCategoria: 1,
+      });
+      const c = await crearComo({ nombre: 'Pan suelto', precio: 0.3 });
+      expect([a.codigo, b.codigo, c.codigo]).toEqual([
+        'BEB-001',
+        'BEB-002',
+        'INT-001',
+      ]);
+    });
+
+    it('si dos personas toman el mismo número a la vez, reintenta con el siguiente', async () => {
+      const original = repositorio.crear.bind(repositorio);
+      let primera = true;
+      repositorio.crear = async (producto: Producto) => {
+        if (primera) {
+          primera = false;
+          // Otra caja registró BEB-001 justo antes.
+          await original(
+            new Producto({ codigo: 'BEB-001', nombre: 'Otro', precio: 1 }),
+          );
+          throw new CodigoDuplicadoError(producto.codigo);
+        }
+        return original(producto);
+      };
+      const p = await crearComo({
+        nombre: 'Gaseosa',
+        precio: 3,
+        idCategoria: 1,
+      });
+      expect(p.codigo).toBe('BEB-002');
     });
   });
 });

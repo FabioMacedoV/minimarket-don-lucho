@@ -1,13 +1,15 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormControl, FormGroup, ReactiveFormsModule } from '@angular/forms';
 import { mensajeDeError } from '../core/errores';
+import { Paginador } from '../core/paginacion';
+import { PaginadorComponente } from '../core/paginador';
 import { formatearFechaHora, hoyEnLima } from '../core/fechas';
 import { ListadoVentas, Venta } from './venta';
 import { VentasService } from './ventas.service';
 
 @Component({
   selector: 'app-ventas',
-  imports: [ReactiveFormsModule],
+  imports: [ReactiveFormsModule, PaginadorComponente],
   templateUrl: './ventas.html',
   styleUrl: './ventas.css',
 })
@@ -17,6 +19,8 @@ export class VentasPagina implements OnInit {
   protected readonly formatearFechaHora = formatearFechaHora;
 
   protected readonly listado = signal<ListadoVentas | null>(null);
+  private readonly ventasListadas = computed(() => this.listado()?.ventas ?? []);
+  protected readonly paginacion = new Paginador(this.ventasListadas);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
   /** Ids de las ventas con el detalle desplegado. */

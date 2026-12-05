@@ -63,6 +63,49 @@ describe('NuevaVentaPagina', () => {
 
   afterEach(() => http.verify());
 
+  describe('lector de código de barras (modo caja)', () => {
+    const escanear = (codigo: string) => {
+      const buscador = raiz().querySelector<HTMLInputElement>('#busqueda')!;
+      buscador.value = codigo;
+      buscador.dispatchEvent(new Event('input'));
+      buscador.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', cancelable: true }));
+      fixture.detectChanges();
+    };
+
+    it('escanear el código agrega el producto y escanearlo otra vez suma una unidad', () => {
+      responderCatalogo();
+      escanear('AGUA');
+      expect(filasCarrito()).toHaveLength(1);
+      expect(porTestId('agregado')?.textContent).toContain('Agua 500 ml');
+      expect(raiz().querySelector<HTMLInputElement>('#busqueda')!.value).toBe('');
+      escanear('agua');
+      expect(inputCantidad('Agua 500 ml').value).toBe('2');
+    });
+
+    it('un código desconocido avisa y no agrega nada', () => {
+      responderCatalogo();
+      escanear('7750182001397');
+      expect(filasCarrito()).toHaveLength(0);
+      expect(texto()).toContain('No hay un producto disponible con el código «7750182001397»');
+    });
+
+    it('un producto sin stock no entra al carrito aunque se escanee', () => {
+      responderCatalogo();
+      escanear('SAL');
+      expect(filasCarrito()).toHaveLength(0);
+      expect(porTestId('agregado')).toBeNull();
+    });
+
+    it('escribiendo, Enter agrega solo si queda un único resultado', () => {
+      responderCatalogo();
+      escanear('a'); // coincide con Agua y Arroz
+      expect(filasCarrito()).toHaveLength(0);
+      expect(texto()).toContain('Hay varios productos que coinciden');
+      escanear('costeño');
+      expect(filasCarrito()).toHaveLength(1);
+    });
+  });
+
   describe('búsqueda de productos', () => {
     it('ofrece solo productos activos y con stock', () => {
       responderCatalogo();

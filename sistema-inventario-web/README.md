@@ -1,59 +1,31 @@
-# SistemaInventarioWeb
+# Web — Minimarket Don Lucho (Angular)
 
-This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 22.2.0.
+Interfaz interna tipo ERP: inicio con indicadores y gráficos, venta con lector de código de barras,
+productos, categorías, inventario, historial de ventas y usuarios. Consume la API NestJS.
 
-## Development server
+## Requisitos
 
-To start a local development server, run:
+- Node.js 22 o superior
+- La API en ejecución (local en `http://localhost:3000/api`)
 
-```bash
-ng serve
-```
+## Configuración de la API
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+| Archivo | Uso |
+|---|---|
+| `src/environments/environment.development.ts` | `ng serve` (desarrollo): `http://localhost:3000/api` |
+| `src/environments/environment.ts` | `ng build` (producción): URL de la API desplegada en Render |
 
-## Code scaffolding
+## Comandos
 
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
+| Comando | Qué hace |
+|---|---|
+| `npm ci` | Instala dependencias |
+| `npm start` | Desarrollo en `http://localhost:4200` |
+| `npm run build` | Compila para producción en `dist/sistema-inventario-web/browser` |
+| `npm test` | Pruebas unitarias y de componentes (Vitest) |
 
-```bash
-ng generate component component-name
-```
+## Estructura
 
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
-```
-
-## Building
-
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Vitest](https://vitest.dev/) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
+`src/app/<funcionalidad>/` con su modelo (clase con `desdeApi()`), servicio HTTP y página
+(`.ts`, `.html`, `.css`, `.spec.ts`). Piezas compartidas en `src/app/core/` (dinero, fechas,
+errores, paginación, código de barras). Estilos y paleta de marca en `src/styles.css`.

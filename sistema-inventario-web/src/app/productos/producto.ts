@@ -16,7 +16,8 @@ export interface ProductoApi {
 }
 
 export interface DatosNuevoProducto {
-  codigo: string;
+  /** Vacío u omitido: la API genera un código interno según la categoría. */
+  codigo?: string;
   nombre: string;
   precio: number;
   stockMinimo?: number;

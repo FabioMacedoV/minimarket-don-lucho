@@ -83,8 +83,9 @@ describe('Productos (e2e)', () => {
   });
 
   it('POST rechaza campos obligatorios vacíos y descarta campos desconocidos', async () => {
-    await crear({ ...agua, codigo: '   ' }).expect(400);
+    // El código ya no es obligatorio: vacío significa «generar uno interno».
     await crear({ ...agua, nombre: '' }).expect(400);
+    await crear({ ...agua, precio: undefined }).expect(400);
     const res = await crear({ ...agua, stock: 999, activo: false }).expect(201);
     expect(res.body.stock).toBe(0);
     expect(res.body.activo).toBe(true);
@@ -189,5 +190,38 @@ describe('Productos (e2e)', () => {
     expect(res.body.map((p: { codigo: string }) => p.codigo)).toEqual([
       'IGUAL',
     ]);
+  });
+
+  describe('código de barras', () => {
+    it('acepta un EAN-13 válido y rechaza uno mal escrito', async () => {
+      await crear({ ...agua, codigo: '7750182001397' }).expect(201);
+      const res = await crear({ ...agua, codigo: '7750182001390' }).expect(422);
+      expect(res.body.message).toMatch(/no es válido/);
+      await crear({ ...agua, codigo: 'con espacio' }).expect(400);
+    });
+
+    it('sin código genera uno interno por categoría, con correlativo', async () => {
+      const cat = await http()
+        .post('/api/categorias')
+        .send({ nombre: 'Lácteos' })
+        .expect(201);
+      const a = await crear({
+        nombre: 'Queso fresco',
+        precio: 9,
+        idCategoria: cat.body.id,
+      }).expect(201);
+      const b = await crear({
+        codigo: '',
+        nombre: 'Yogur',
+        precio: 7,
+        idCategoria: cat.body.id,
+      }).expect(201);
+      const c = await crear({ nombre: 'Pan suelto', precio: 0.3 }).expect(201);
+      expect([a.body.codigo, b.body.codigo, c.body.codigo]).toEqual([
+        'LAC-001',
+        'LAC-002',
+        'INT-001',
+      ]);
+    });
   });
 });

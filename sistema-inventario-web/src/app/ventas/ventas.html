@@ -56,7 +56,7 @@
             </tr>
           </thead>
           <tbody>
-            @for (venta of datos.ventas; track venta.id) {
+            @for (venta of paginacion.elementos(); track venta.id) {
               <tr [attr.data-venta]="venta.id">
                 <td class="font-medium">#{{ venta.id }}</td>
                 <td class="whitespace-nowrap">{{ formatearFechaHora(venta.fecha) }}</td>
@@ -107,6 +107,7 @@
           </tbody>
         </table>
       </div>
+      <app-paginador [paginador]="paginacion" nombre="ventas" />
     }
   } @else if (cargando()) {
     <p class="mt-4 text-sm text-slate-500">Cargando ventas…</p>

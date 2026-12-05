@@ -8,7 +8,7 @@ import { HttpErrorResponse } from '@angular/common/http';
 export function mensajeDeError(error: unknown, porDefecto = 'Ocurrió un error inesperado'): string {
   if (error instanceof HttpErrorResponse) {
     if (error.status === 0) {
-      return 'No se pudo conectar con el servidor. Verifica que la API esté encendida.';
+      return 'No se pudo conectar con el servidor. Si estuvo inactivo, puede tardar hasta un minuto en despertar: inténtalo de nuevo.';
     }
     const mensaje: unknown = error.error?.message;
     if (typeof mensaje === 'string' && mensaje.trim()) {

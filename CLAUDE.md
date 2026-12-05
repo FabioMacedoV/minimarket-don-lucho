@@ -5,7 +5,7 @@ Monorepo informal (sin git en la raíz; cada proyecto tiene su propio repositori
 - `sistema-inventario-api/` — Backend NestJS 12 + PostgreSQL (`pg` directo, sin ORM).
 - `sistema-inventario-web/` — Frontend Angular 22 (standalone, signals, SSR) + Tailwind 4.
 
-Negocio: **Minimarket Don Lucho** (antes "Bodega"). Repositorio único (monorepo git en la raíz, ramas `main`/`develop`/`feature/*`, commits semánticos). Implementado y probado: productos, **categorías**, inventario, ventas, login con roles. Pendiente: seguridad (Argon2id, helmet), JSDoc completo, despliegue gratuito (Neon + Render). Actualizar este archivo cuando se definan nuevas convenciones.
+Negocio: **Minimarket Don Lucho** (antes "Bodega"). Repositorio único (monorepo git en la raíz, ramas `main`/`develop`/`feature/*`, commits semánticos). Implementado y probado: productos, **categorías**, inventario, ventas, login con roles. Pendiente: despliegue gratuito (Neon + Render). Actualizar este archivo cuando se definan nuevas convenciones.
 
 ## Idioma y nomenclatura
 
@@ -69,7 +69,7 @@ Módulo por feature: `categorias/`, `productos/`, `inventario/`, `ventas/`, cada
 
 ### Autenticación y roles
 - Tabla `usuarios` (`nombre_usuario` único, `rol`, `clave_hash`, `estado`, `id_usuario` = admin que la creó, NULL para el primero). Roles: `ADMINISTRADOR`, `VENTAS`, `INVENTARIO` (`usuarios/rol.ts`).
-- `Usuario` (entidad POO, `usuarios/usuario.ts`): valida en el constructor, `puedeAccederA(roles)` (el administrador accede a todo), `toJSON()` **nunca** expone el hash. Contraseñas con `scrypt` (`HasheadorClave`, sin dependencias nuevas); 8–128 caracteres.
+- `Usuario` (entidad POO, `usuarios/usuario.ts`): valida en el constructor, `puedeAccederA(roles)` (el administrador accede a todo), `toJSON()` **nunca** expone el hash. Contraseñas con **Argon2id** (`HasheadorClave`, paquete `argon2`, parámetros OWASP m=19456 t=2 p=1); 8–128 caracteres. Cabeceras de seguridad con `helmet` en `configurarApp`.
 - `AccesoGuard` es **global** (`APP_GUARD` en `AuthModule`): toda ruta exige token JWT (`Authorization: Bearer`), salvo las marcadas `@Publico()`. `@Roles(Rol.X)` restringe por rol (en método o clase); sin `@Roles`, basta con tener sesión. El guard consulta al usuario en la BD en cada petición: una cuenta desactivada pierde acceso al instante. El token solo lleva `sub` (id).
 - Permisos: **categorías** y **productos** GET → cualquier sesión, escritura → INVENTARIO; **inventario** → INVENTARIO; **ventas** → VENTAS; **usuarios** → solo ADMINISTRADOR. Toda ruta nueva debe decidir su rol.
 - `POST /api/auth/login` `{ usuario, clave }` → `{ token, usuario }` (mismo mensaje para usuario inexistente, clave mala o cuenta inactiva; 5 fallos por usuario → 429 durante 15 min, en memoria). `GET /api/auth/yo`. Gestión (solo admin): `POST/GET /api/usuarios`, `PATCH /api/usuarios/:id/desactivar|activar|clave`; nadie puede desactivar su propia cuenta.
@@ -136,3 +136,16 @@ npm run serve:ssr:sistema-inventario-web   # servir build SSR
 - Producto: `id_categoria` opcional; el JSON del producto incluye `idCategoria` y `categoria` (nombre, vía `LEFT JOIN`). En el PATCH, `idCategoria: null` la quita. Por el LEFT JOIN, el bloqueo es `FOR UPDATE OF p`.
 - Rutas: `GET /api/categorias?incluirInactivas=true`, `GET /api/categorias/:id`, `POST`, `PATCH /:id`, `PATCH /:id/desactivar|activar`. `GET /api/productos?idCategoria=`.
 - Web: pantalla `categorias/` (rol INVENTARIO); en productos, columna y filtro por categoría (en pantalla) y `<select>` en el formulario que pide las categorías activas al abrirse por primera vez.
+
+### Código de producto (código de barras / interno)
+- El código es el **código de barras del empaque** (lo escribe un lector USB, que actúa como teclado y envía Enter) o uno **interno** para productos sin código de barras.
+- `common/codigo-barras.ts` (API) y `core/codigo-barras.ts` (web): si el código tiene forma GTIN (solo dígitos, 8/12/13/14) se exige dígito verificador GS1 válido. Caracteres permitidos: letras, números, `.`, `-`, `_`. La entidad `Producto` lo guarda en mayúsculas.
+- `POST /api/productos` sin `codigo` (o vacío) → `ProductosService` genera `PREFIJO-NNN` con las 3 primeras letras de la categoría sin tildes (`BEB-007`, `LAC-001`) o `INT-NNN` sin categoría; correlativo = máximo usado + 1 (`ProductosRepository.siguienteNumeroInterno`); si choca (`CodigoDuplicadoError`), reintenta hasta 3 veces.
+- Web, formulario de producto: campo «Código de barras» opcional; Enter en ese campo pasa al nombre (no envía el formulario).
+- Web, Nueva venta (modo caja): el buscador tiene el foco; Enter agrega el producto cuyo código coincide exactamente (o el único resultado) y limpia el campo; escanear de nuevo suma 1.
+- `db/datos-prueba.sql`: 8 productos con EAN-13 ficticios válidos (`7751234000016`…`7751234000085`) para demostrar el lector.
+
+### Reportes e inicio con gráficos
+- API `reportes/` (solo lectura, rol VENTAS): `GET /api/reportes/ventas?dias=14` (7–90) → `{ dias, desde, hasta, hoy, ayer, cantidadVentas, totalVendido, ticketPromedio, porDia[], porHora[], productosMasVendidos[] (top 5 por unidades), porCategoria[] ('Sin categoría' incluida) }`. La agregación la hace PostgreSQL por día local de Lima (`generate_series` rellena los días sin ventas); el servicio suma en céntimos.
+- Identidad visual: logo del cartel en `public/logo.png` (recorte circular con fondo transparente), `favicon.png` (64 px) e `icono-192.png`. Paleta del cartel en `styles.css`: `marca-*` (azul #1e5279 = marca-700), `oro-*` (dorado #eebe62 = oro-300, acentos, foco y etiquetas tipo góndola), `crema` (#f7edd4, panel de marca del login) y `salvia-*` (estado «en orden»).
+- Web `inicio/`: `ResumenVentas` (modelo POO con `barrasPorDia/Productos/Categorias/PorHora`, `variacionVsAyer`), `ReportesService`, y gráficos sin librerías en `inicio/graficos/`: `app-grafico-columnas` (columnas HTML/CSS, una serie, hover/foco con detalle, «Ver como tabla») y `app-grafico-barras-horizontales` (ranking con valores rotulados). Colores: `marca-400` las barras, `marca-800` la destacada (hoy / hora pico), `marca-600` las horizontales.

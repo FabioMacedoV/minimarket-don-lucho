@@ -6,6 +6,7 @@ import {
   abrirSesionComo,
   listadoVentasApi,
   productoApi,
+  resumenVentasApi,
   urlApi,
   ventaApi,
 } from '../../testing/muestras';
@@ -32,7 +33,16 @@ describe('InicioPagina', () => {
     fixture.detectChanges();
   });
 
-  afterEach(() => http.verify());
+  afterEach(() => {
+    // Las pruebas de gráficos lo responden; las demás no lo necesitan.
+    http.match((r) => r.url === urlApi('/reportes/ventas'));
+    http.verify();
+  });
+
+  const responderResumen = (
+    cuerpo: object | null = resumenVentasApi(),
+    opciones?: { status: number; statusText: string },
+  ) => http.expectOne((r) => r.url === urlApi('/reportes/ventas')).flush(cuerpo, opciones);
 
   const responderStock = (
     cuerpo: object | null,
@@ -104,6 +114,63 @@ describe('InicioPagina', () => {
     expect(buscar('[data-testid="lista-stock-bajo"]')).not.toBeNull();
   });
 
+  describe('indicadores y gráficos de ventas', () => {
+    it('pide el resumen de los últimos 14 días', () => {
+      const req = http.expectOne((r) => r.url === urlApi('/reportes/ventas'));
+      expect(req.request.params.get('dias')).toBe('14');
+      req.flush(resumenVentasApi());
+      responderVentas(listadoVentasApi());
+      responderStock([]);
+    });
+
+    it('muestra total del período, ticket promedio y variación frente a ayer', () => {
+      responderVentas(listadoVentasApi());
+      responderStock([]);
+      responderResumen();
+      fixture.detectChanges();
+      expect(buscar('[data-testid="total-periodo"]')?.textContent).toContain('S/ 300.00');
+      expect(buscar('[data-testid="ticket-promedio"]')?.textContent).toContain('S/ 25.00');
+      expect(buscar('[data-testid="variacion"]')?.textContent).toContain('+20% frente a ayer');
+    });
+
+    it('dibuja una columna por día, el ranking de productos y las categorías', () => {
+      responderVentas(listadoVentasApi());
+      responderStock([]);
+      responderResumen();
+      fixture.detectChanges();
+      const graficos = buscar('[data-testid="graficos"]')!;
+      const columnasDia = graficos
+        .querySelectorAll('app-grafico-columnas')[0]!
+        .querySelectorAll('button');
+      expect(columnasDia).toHaveLength(7);
+      expect(columnasDia[6]!.getAttribute('aria-label')).toBe('Hoy: S/ 60.00, 3 ventas');
+      expect(graficos.textContent).toContain('1. Arroz Costeño 1 kg');
+      expect(graficos.textContent).toContain('75% del total');
+    });
+
+    it('al pasar el mouse sobre una columna muestra su detalle', () => {
+      responderVentas(listadoVentasApi());
+      responderStock([]);
+      responderResumen();
+      fixture.detectChanges();
+      const columna = buscar('[data-testid="graficos"] app-grafico-columnas button')!;
+      columna.dispatchEvent(new Event('mouseenter'));
+      fixture.detectChanges();
+      expect(buscar('[data-testid="ayuda-grafico"]')?.textContent).toContain(
+        'Mar 24 · S/ 20.00 · 1 venta',
+      );
+    });
+
+    it('si el resumen falla, avisa sin afectar el resto del inicio', () => {
+      responderVentas(listadoVentasApi());
+      responderStock([]);
+      responderResumen({}, { status: 500, statusText: 'Server Error' });
+      fixture.detectChanges();
+      expect(texto()).toContain('No se pudieron cargar los indicadores de ventas');
+      expect(buscar('[data-testid="total-hoy"]')).not.toBeNull();
+    });
+  });
+
   it('indica cuando no hay conexión con la API', () => {
     responderVentas(null, { status: 0, statusText: 'Unknown Error' });
     responderStock(null, { status: 0, statusText: 'Unknown Error' });
@@ -134,6 +201,7 @@ describe('InicioPagina según el rol', () => {
   it('ventas ve sus ventas de hoy y las alertas de stock, sin enlace para reponer', () => {
     abrirComo(Rol.VENTAS);
     http.expectOne((r) => r.url === urlApi('/ventas')).flush(listadoVentasApi());
+    http.expectOne((r) => r.url === urlApi('/reportes/ventas')).flush(resumenVentasApi());
     http
       .expectOne(urlApi('/productos/stock-bajo'))
       .flush([productoApi({ stock: 1, stockMinimo: 5 })]);
@@ -147,6 +215,7 @@ describe('InicioPagina según el rol', () => {
   it('inventario no consulta ventas (la API se lo prohíbe) y puede registrar entradas', () => {
     abrirComo(Rol.INVENTARIO);
     http.expectNone((r) => r.url === urlApi('/ventas'));
+    http.expectNone((r) => r.url === urlApi('/reportes/ventas'));
     http
       .expectOne(urlApi('/productos/stock-bajo'))
       .flush([productoApi({ stock: 1, stockMinimo: 5 })]);
